@@ -68,7 +68,7 @@ export async function handleAuth(request: Request): Promise<Response> {
   if (isRedisConfigured()) {
     try {
       const attempts = await bumpAuthLimit(await hashClientIp(request))
-      if (attempts > AUTH_LIMIT) return json({ error: 'Too many attempts' }, 429)
+      if (attempts > AUTH_LIMIT) return json({ error: 'Too many attempts' }, 429, 'private, no-store')
     } catch (error) {
       const blocked = blockedWriteResponse(error)
       if (blocked) return blocked
@@ -118,7 +118,7 @@ export async function handleRecord(request: Request): Promise<Response> {
       today: dateKeyInTimeZone(now, timeZone),
       oldest: recentDateKeys(now, RETENTION_DAYS, timeZone)[0],
     })
-    if (outcome === 'limited') return json({ error: 'Too many clicks' }, 429)
+    if (outcome === 'limited') return json({ error: 'Too many clicks' }, 429, 'private, no-store')
     return json({ ok: true })
   } catch (error) {
     const blocked = blockedWriteResponse(error)

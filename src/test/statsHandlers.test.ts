@@ -94,6 +94,7 @@ describe('stats handlers', () => {
       }),
     )
     expect(response.status).toBe(429)
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store')
   })
 
   it('rate limits password attempts before checking the password', async () => {
@@ -105,6 +106,7 @@ describe('stats handlers', () => {
       }),
     )
     expect(response.status).toBe(429)
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store')
     const command = calls[0]?.body as string[][]
     expect(command[0][0]).toBe('INCR')
     expect(command[1][0]).toBe('EXPIRE')

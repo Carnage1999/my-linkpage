@@ -80,7 +80,7 @@ export default async function handler(request: Request): Promise<Response> {
 
   try {
     const attempts = await bumpNamedLimit('site', await hashClientIp(request))
-    if (attempts > 20) return json({ error: 'Too many attempts' }, 429)
+    if (attempts > 20) return json({ error: 'Too many attempts' }, 429, NO_STORE)
   } catch (error) {
     const blocked = blockedWriteResponse(error)
     if (blocked) return blocked

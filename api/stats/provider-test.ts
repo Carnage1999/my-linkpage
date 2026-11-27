@@ -21,7 +21,7 @@ export default async function handler(request: Request): Promise<Response> {
 
   try {
     const attempts = await bumpNamedLimit('settings', await hashClientIp(request))
-    if (attempts > 20) return json({ error: 'Too many attempts' }, 429)
+    if (attempts > 20) return json({ error: 'Too many attempts' }, 429, 'private, no-store')
     const body = (await request.json()) as { provider?: string; draft?: { settings?: unknown; secrets?: unknown } }
     if (!body.provider || !isVisitorProvider(body.provider)) return json({ error: 'Unknown provider' }, 400)
     const effective = await previewDraft(body.draft)

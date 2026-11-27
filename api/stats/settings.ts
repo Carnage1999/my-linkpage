@@ -32,7 +32,7 @@ export default async function handler(request: Request): Promise<Response> {
 
   try {
     const attempts = await bumpNamedLimit('settings', await hashClientIp(request))
-    if (attempts > WRITE_LIMIT) return json({ error: 'Too many attempts' }, 429)
+    if (attempts > WRITE_LIMIT) return json({ error: 'Too many attempts' }, 429, 'private, no-store')
     const committed = await commitManagedConfig(await readJsonObject(request))
     const purge = await purgeSiteConfigCache()
     return json(committed.effective.view, 200, 'private, no-store', { 'x-site-purge': purge })
