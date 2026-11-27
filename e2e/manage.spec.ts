@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page, type Request } from '@playwright/test'
 import { cookieHeader } from './requestCookies'
+
+const seed = JSON.parse(readFileSync('public/siteConfig.json', 'utf8')) as Record<string, unknown>
 
 const DATA = {
   timezone: 'Asia/Taipei',
@@ -174,6 +177,34 @@ test('opens each section from the tab bar and keeps unsaved edits', async ({ pag
   await expect(page.getByRole('button', { name: 'Export JSON' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Reset to seed' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Import seed' })).toHaveCount(0)
+})
+
+test('renders the dashboard without page or console errors', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text())
+  })
+  await installApi(page)
+  await page.route('**/api/site-config**', async (route) => {
+    await route.fulfill({ json: seed })
+  })
+  await page.route('**/api/stats/check', async (route) => {
+    await route.fulfill({ json: { enabled: true } })
+  })
+  await page.context().addCookies([
+    {
+      name: 'stats_session',
+      value: 'test-token',
+      url: 'http://localhost:4173/api',
+      httpOnly: true,
+      sameSite: 'Strict',
+    },
+  ])
+  await page.goto('/manage')
+  await expect(page.getByRole('tab', { name: 'Overview', selected: true })).toBeVisible()
+  await expect(page.getByText('Clicks this period')).toBeVisible()
+  expect(errors).toEqual([])
 })
 
 test('returns to the login form when the session is rejected', async ({ page }) => {
