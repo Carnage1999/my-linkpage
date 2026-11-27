@@ -3,6 +3,32 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
+function packageName(id: string): string {
+  const marker = 'node_modules/'
+  if (!id.includes(marker)) return ''
+  const bundled = id.split(marker).pop() ?? ''
+  return bundled.startsWith('@') ? bundled.split('/').slice(0, 2).join('/') : bundled.split('/')[0]
+}
+
+// Recharts' own dependencies, including the victory-vendor d3 entry it
+// imports. The homepage does not import these. Leaving one of them in the
+// manage chunk makes the chart chunk import that chunk back.
+const chartOnlyPackages = new Set([
+  '@reduxjs/toolkit',
+  'clsx',
+  'decimal.js-light',
+  'es-toolkit',
+  'eventemitter3',
+  'immer',
+  'react-is',
+  'react-redux',
+  'redux',
+  'redux-thunk',
+  'reselect',
+  'tiny-invariant',
+  'victory-vendor',
+])
+
 export default defineConfig({
   plugins: [tailwindcss(), react()],
   server: {
@@ -38,20 +64,19 @@ export default defineConfig({
       },
     },
     rolldownOptions: {
-      preserveEntrySignatures: 'allow-extension',
       output: {
-        strictExecutionOrder: true,
         codeSplitting: {
           groups: [
             {
-              // Only the chart libraries move. Their React dependencies stay
-              // behind, or the homepage statically imports this chunk.
+              // React and use-sync-external-store stay out of this chunk.
+              // The homepage imports both, so pulling them in would load the chart.
               debugName: 'recharts',
               includeDependenciesRecursively: false,
               name(id) {
-                const bundled = id.split('node_modules/').pop() ?? ''
-                const pkg = bundled.startsWith('@') ? bundled.split('/').slice(0, 2).join('/') : bundled.split('/')[0]
-                if (pkg === 'recharts' || pkg === 'd3' || pkg.startsWith('d3-')) return 'recharts'
+                const pkg = packageName(id)
+                if (pkg === 'recharts' || pkg === 'd3' || pkg.startsWith('d3-') || chartOnlyPackages.has(pkg)) return 'recharts'
+                // Recharts imports the shim entry. The homepage imports with-selector, so the shim is the one that moves.
+                if (pkg === 'use-sync-external-store' && id.includes('shim')) return 'recharts'
                 return null
               },
             },
