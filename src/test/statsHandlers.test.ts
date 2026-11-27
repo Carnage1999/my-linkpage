@@ -133,9 +133,26 @@ describe('stats handlers', () => {
     expect(body.token).toBeUndefined()
     const token = decodeURIComponent((allowed.headers.get('set-cookie') ?? '').split(';')[0]?.split('=').slice(1).join('=') ?? '')
     expect(token).toContain('.')
-    expect(allowed.headers.get('set-cookie')).toMatch(/HttpOnly/)
-    expect(allowed.headers.get('set-cookie')).toMatch(/SameSite=Strict/)
-    expect(allowed.headers.get('set-cookie')).not.toMatch(/Secure/)
+    const cookie = allowed.headers.get('set-cookie') ?? ''
+    expect(cookie).toMatch(/HttpOnly/)
+    expect(cookie).toMatch(/SameSite=Strict/)
+    expect(cookie).toMatch(/Path=\/api(?:;|$)/)
+    expect(cookie).not.toMatch(/Secure/)
+  })
+
+  it('sets a Secure session cookie when the login request is HTTPS', async () => {
+    const allowed = await handleAuth(
+      new Request('https://link.example/api/stats/auth', {
+        method: 'POST',
+        body: JSON.stringify({ password: 'secret' }),
+      }),
+    )
+    expect(allowed.status).toBe(200)
+    const cookie = allowed.headers.get('set-cookie') ?? ''
+    expect(cookie).toMatch(/HttpOnly/)
+    expect(cookie).toMatch(/SameSite=Strict/)
+    expect(cookie).toMatch(/Path=\/api(?:;|$)/)
+    expect(cookie).toMatch(/Secure/)
   })
 
   it('requires a token and reports removed links separately from configured ones', async () => {
