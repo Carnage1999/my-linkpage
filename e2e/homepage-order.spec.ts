@@ -63,6 +63,9 @@ test.describe('homepage link updates', () => {
     })
   })
 
+  // Both documents stay at version 33 on purpose. A normal save increments
+  // the version, which already changes the ETag. These two tests pin it so
+  // a same-version body change is what the reload has to show.
   test('a reloaded homepage shows a saved link order', async ({ page }) => {
     test.setTimeout(60_000)
     await store(document(CACHED))
@@ -90,5 +93,16 @@ test.describe('homepage link updates', () => {
     await page.reload()
     await expect(page.locator('#social-links > li').first()).toContainText('Sky mirror')
     await expect(page.locator('#social-links > li').first()).toContainText('https://bsky.app/profile/example.test')
+  })
+
+  test('a reloaded homepage shows a normal version bump', async ({ page }) => {
+    test.setTimeout(60_000)
+    await store(document(CACHED, 33))
+    await page.goto(`${origin}/`)
+    await expectOrder(page, [/Bluesky/, /GitHub/, /X/, /Line/, /Telegram/, /LinkedIn/])
+
+    await store(document(SAVED, 34))
+    await page.reload()
+    await expectOrder(page, [/Bluesky/, /Telegram/, /GitHub/, /X/, /Line/, /LinkedIn/])
   })
 })

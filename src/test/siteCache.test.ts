@@ -138,6 +138,8 @@ describe('site config CDN cache', () => {
     redis.restore()
   })
 
+  // Deliberately the same version. A normal save writes version + 1, which
+  // already changes the ETag. This stores a new link list without that bump.
   it('does not answer a changed link list with 304', async () => {
     const redis = installMemoryRedis()
     const seed = JSON.parse(readFileSync('public/siteConfig.json', 'utf8')) as {
