@@ -135,7 +135,7 @@ test.describe('site persistence', () => {
       await expect(page.getByLabel('id').first()).toHaveValue('github')
       await expect(page.getByRole('button', { name: 'Save' })).toBeEnabled()
       await page.getByRole('button', { name: 'Save' }).click()
-      await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+      await expect(page.getByText('Saved. The public page may take up to 5 minutes to show this.')).toBeVisible()
       expect(putOrders.at(-1)).toEqual(SAVED_IDS)
       await expectPersisted(browser, language)
     })
@@ -155,7 +155,7 @@ test.describe('site persistence', () => {
     const ids = ['github', 'telegram', 'x', 'bluesky', 'linkedin', 'line']
     await expectIds(page, ids)
     await page.getByRole('button', { name: 'Save' }).click()
-    await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+    await expect(page.getByText('Saved. The public page may take up to 5 minutes to show this.')).toBeVisible()
     expect(putOrders.at(-1)).toEqual(ids)
 
     const home = await browser.newContext()
@@ -194,7 +194,7 @@ test.describe('site persistence', () => {
     await page.getByLabel('Display name').fill('Persisted Name')
     await page.getByLabel('Custom https URL').fill('https://cdn.example/a.jpg')
     await page.getByRole('button', { name: 'Save' }).click()
-    await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+    await expect(page.getByText('Saved. The public page may take up to 5 minutes to show this.')).toBeVisible()
 
     const home = await browser.newContext()
     await home.addInitScript(() => localStorage.setItem('theme', 'light'))
@@ -228,7 +228,7 @@ test.describe('site persistence', () => {
     await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled()
     await page.getByLabel('Timezone').fill('Europe/Paris')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+    await expect(page.getByText('Saved. The public page may take up to 5 minutes to show this.')).toBeVisible()
     await expect(page.getByLabel('Timezone')).toHaveValue('Europe/Paris')
 
     page.once('dialog', (dialog) => dialog.accept())
@@ -237,7 +237,7 @@ test.describe('site persistence', () => {
     await page.getByLabel('Heading').fill('Hello persisted')
     await expect(page.getByRole('button', { name: 'Save' })).toBeEnabled()
     await page.getByRole('button', { name: 'Save' }).click()
-    await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+    await expect(page.getByText('Saved. The public page may take up to 5 minutes to show this.')).toBeVisible()
 
     const again = await browser.newContext()
     await again.addInitScript(() => {
@@ -283,7 +283,7 @@ test.describe('site persistence', () => {
     await page.getByRole('button', { name: 'down' }).first().click()
     await expect(page.getByRole('button', { name: 'Save' })).toBeEnabled()
     await page.getByRole('button', { name: 'Save' }).click()
-    await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+    await expect(page.getByText('Saved. The public page may take up to 5 minutes to show this.')).toBeVisible()
     expect(putOrders.at(-1)).toEqual(SAVED_IDS)
     await expectPersisted(browser, {
       code: 'ja',
