@@ -238,3 +238,76 @@ test('updates an already open homepage when /manage saves', async ({ browser }) 
   await expect(home.locator('#profile-title')).toHaveText('Live heading')
   await context.close()
 })
+
+test('when purge fails, the homepage refetches and shows the saved order', async ({ browser }) => {
+  const cached = documentWith({})
+  const byId = new Map((seed.socials as Array<{ id: string }>).map((link) => [link.id, link]))
+  const saved = {
+    ...cached,
+    version: cached.version + 1,
+    socials: ['bluesky', 'telegram', 'github', 'x', 'line', 'linkedin'].map((id) => byId.get(id)),
+  }
+  const context = await browser.newContext()
+  await context.addInitScript(() => {
+    localStorage.removeItem('i18nextLng')
+    localStorage.setItem('theme', 'light')
+  })
+  await context.route('**/api/site-config**', async (route) => {
+    const request = route.request()
+    if (request.method() === 'PUT') {
+      await route.fulfill({
+        json: saved,
+        headers: { etag: '"site-saved"', 'x-site-purge': 'unavailable' },
+      })
+      return
+    }
+    const url = new URL(request.url())
+    if (url.searchParams.has('fresh')) {
+      await route.fulfill({
+        json: saved,
+        headers: { etag: '"site-saved"', 'cache-control': 'private, no-store' },
+      })
+      return
+    }
+    await route.fulfill({
+      json: cached,
+      headers: { etag: '"site-cached"', 'cache-control': 'public, max-age=0, must-revalidate' },
+    })
+  })
+  await context.route('**/api/stats/**', async (route) => {
+    const url = route.request().url()
+    if (url.includes('/api/stats/auth')) {
+      const body = route.request().postDataJSON() as { password?: string }
+      await route.fulfill(body.password === 'correct' ? { json: { token: 'test-token' } } : { status: 401, json: { error: 'Invalid password' } })
+      return
+    }
+    if (url.includes('/api/stats/data')) {
+      await route.fulfill({ json: DATA })
+      return
+    }
+    if (url.includes('/api/stats/visitors')) {
+      await route.fulfill({ json: { provider: 'umami', configured: false } })
+      return
+    }
+    if (url.includes('/api/stats/settings')) {
+      await route.fulfill({ json: SETTINGS })
+      return
+    }
+    await route.fulfill({ status: 404, json: {} })
+  })
+
+  const home = await context.newPage()
+  const manage = await context.newPage()
+  await home.goto('/?lng=en')
+  await expect(home.locator('#social-links > li')).toHaveText([/GitHub/, /Bluesky/, /X/, /Line/, /Telegram/, /LinkedIn/])
+
+  await manage.goto('/manage?lng=en')
+  await manage.getByLabel('Password').fill('correct')
+  await manage.getByRole('button', { name: 'Sign in' }).click()
+  await manage.getByRole('tab', { name: 'Links' }).click()
+  await manage.getByRole('button', { name: 'Save' }).click()
+
+  await expect(home.locator('#social-links > li')).toHaveText([/Bluesky/, /Telegram/, /GitHub/, /X/, /Line/, /LinkedIn/])
+  await expect(manage.getByText(/5 minutes/)).toBeVisible()
+  await context.close()
+})

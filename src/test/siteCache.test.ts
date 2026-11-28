@@ -91,6 +91,26 @@ describe('site config CDN cache', () => {
     redis.restore()
   })
 
+  it('answers a sole fresh query with no-store and skips 304', async () => {
+    const redis = installMemoryRedis()
+    const seed = JSON.parse(readFileSync('public/siteConfig.json', 'utf8')) as { version?: number }
+    redis.store.set('site:config', JSON.stringify({ ...seed, version: 33 }))
+    const fresh = await handler(new Request('https://link.example/api/site-config?fresh=1'))
+    expect(fresh.status).toBe(200)
+    expect(fresh.headers.get('Cache-Control')).toBe('private, no-store')
+    expect(fresh.headers.get('Vercel-CDN-Cache-Control')).toBeNull()
+    expect(fresh.headers.get('CDN-Cache-Control')).toBeNull()
+    const repeated = await handler(
+      new Request('https://link.example/api/site-config?fresh=2', { headers: { 'if-none-match': fresh.headers.get('etag') ?? '"site"' } }),
+    )
+    expect(repeated.status).toBe(200)
+    const empty = await handler(new Request('https://link.example/api/site-config?fresh='))
+    expect(empty.status).toBe(308)
+    const mixed = await handler(new Request('https://link.example/api/site-config?fresh=1&v=1'))
+    expect(mixed.status).toBe(308)
+    redis.restore()
+  })
+
   it('purges preview:site-config when the Redis prefix is preview:', async () => {
     process.env.REDIS_KEY_PREFIX = 'preview:'
     expect(siteCacheTag()).toBe('preview:site-config')

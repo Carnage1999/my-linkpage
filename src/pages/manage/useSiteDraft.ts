@@ -166,11 +166,13 @@ export function useSiteDraft(token: string, settings: SettingsView | null, onSav
         return
       }
       replaceSiteConfig(payload)
-      notifySiteConfigSaved(response.headers.get('x-site-purge') !== 'ok')
+      const purgeMissed = response.headers.get('x-site-purge') !== 'ok'
+      notifySiteConfigSaved(purgeMissed)
+      const savedLabel = purgeMissed ? String(t('managePurgeWait')) : String(t('manageSaved'))
       onSaved?.()
       const site = payload.site
       if (!site) {
-        setStatus(String(t('manageSaved')))
+        setStatus(savedLabel)
         return
       }
       setBaseVersion(payload.version ?? baseVersion)
@@ -188,7 +190,7 @@ export function useSiteDraft(token: string, settings: SettingsView | null, onSav
       if (unchanged) {
         setSavedSnap(snapshot(next))
         update(() => next)
-        setStatus(String(t('manageSaved')))
+        setStatus(savedLabel)
       }
     } catch {
       setStatus(String(t('manageNetwork')))

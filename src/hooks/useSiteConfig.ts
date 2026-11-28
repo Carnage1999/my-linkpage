@@ -111,13 +111,15 @@ export function replaceSiteConfig(data: SiteConfig & { scripts?: ScriptBundle; v
   publish(fromConfig(data, current.scripts, current.etag))
 }
 
-async function revalidate(signal?: AbortSignal) {
+async function revalidate(signal?: AbortSignal, bust = false) {
   try {
     const headers: Record<string, string> = { Accept: 'application/json' }
-    if (current.etag) headers['If-None-Match'] = current.etag
-    // Always the bare path. A save purges that CDN entry, so the next read is fresh.
-    // `v` is not sent: an anonymous query would be a separate cache key.
-    const response = await fetch('/api/site-config', { headers, cache: 'no-cache', signal })
+    if (!bust && current.etag) headers['If-None-Match'] = current.etag
+    // A purge drops the CDN entry, so the bare path is the next read.
+    // When the purge did not run, `fresh` is a different URL the origin
+    // answers with no-store, so the five-minute CDN copy is not reused.
+    const path = bust ? `/api/site-config?fresh=${Date.now()}` : '/api/site-config'
+    const response = await fetch(path, { headers, cache: bust ? 'reload' : 'no-cache', signal })
     if (signal?.aborted || response.status === 304 || !response.ok) return
     const data = (await response.json()) as SiteConfig & { scripts?: ScriptBundle; version?: number }
     const incoming = data.version ?? 0
@@ -152,9 +154,9 @@ export function useSiteConfig(): SiteConfigState {
     }
     window.addEventListener('focus', onFocus)
     document.addEventListener('visibilitychange', onVisible)
-    const unsubscribe = subscribeSiteSaved(() => {
+    const unsubscribe = subscribeSiteSaved((message) => {
       if (controller.signal.aborted) return
-      void revalidate(controller.signal).catch(() => undefined)
+      void revalidate(controller.signal, message.bust === true).catch(() => undefined)
     })
 
     return () => {

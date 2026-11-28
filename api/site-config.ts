@@ -8,7 +8,7 @@
  * at save time. Vercel's CDN caches the GET. A hit does not call Redis.
  */
 
-import { bareUrl, privateBustValue, searchKeys } from './_canonical'
+import { bareUrl, isPublicFresh, privateBustValue, searchKeys } from './_canonical'
 import { etagMatches, publicCdnHeaders, purgeSiteConfigCache } from './stats/_cache'
 import { blockedWriteResponse, json, readJsonObject, requireStatsToken } from './stats/_http'
 import { previewWritesBlocked } from './stats/_keys'
@@ -53,6 +53,7 @@ function bearer(request: Request): string {
 async function canonicalGet(request: Request): Promise<'public' | 'private' | Response> {
   const url = new URL(request.url)
   if (searchKeys(url).length === 0) return 'public'
+  if (isPublicFresh(url)) return 'private'
   const bust = privateBustValue(url)
   if (bust && (await verifyToken(bearer(request)))) return 'private'
   return new Response(null, {
