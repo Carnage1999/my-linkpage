@@ -22,8 +22,20 @@ const NO_STORE = 'private, no-store'
 
 export const config = { runtime: 'edge' }
 
-function etag(version: number, scripts: unknown): string {
-  const payload = `${version}:${JSON.stringify(scripts)}`
+function etag(
+  site: { version: number; site?: unknown; profile?: unknown; socials?: unknown; i18n?: unknown },
+  scripts: unknown,
+): string {
+  // Version and scripts alone stay the same when only the links change, so a
+  // reload would revalidate to 304 and keep the cached order, name, and URL.
+  const payload = JSON.stringify({
+    version: site.version,
+    site: site.site ?? null,
+    profile: site.profile ?? null,
+    socials: site.socials ?? [],
+    i18n: site.i18n ?? null,
+    scripts,
+  })
   let hash = 2166136261
   for (let i = 0; i < payload.length; i += 1) {
     hash ^= payload.charCodeAt(i)
@@ -62,7 +74,7 @@ export default async function handler(request: Request): Promise<Response> {
     }
     const site = read.kind === 'ready' ? read.site : seedSiteConfig()
     const scripts = scriptsFromStored(read.kind === 'ready' ? read.settings : null)
-    const tag = etag(site.version, scripts)
+    const tag = etag(site, scripts)
     if (mode === 'private' || read.kind !== 'ready') {
       return json({ ...site, scripts }, 200, NO_STORE)
     }

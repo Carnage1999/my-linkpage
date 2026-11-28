@@ -117,4 +117,29 @@ describe('site config CDN cache', () => {
     expect(purged).toEqual([{ tag: 'preview:site-config', options: { revalidationDeadlineSeconds: 0 } }])
     redis.restore()
   })
+
+  it('does not answer a changed link list with 304', async () => {
+    const redis = installMemoryRedis()
+    const seed = JSON.parse(readFileSync('public/siteConfig.json', 'utf8')) as {
+      socials: Array<{ id: string; label: string; url: string }>
+    }
+    redis.store.set('site:config', JSON.stringify({ ...seed, version: 33 }))
+    const first = await handler(new Request('https://link.example/api/site-config'))
+    const tag = first.headers.get('etag') ?? ''
+    expect(first.status).toBe(200)
+    const unchanged = await handler(new Request('https://link.example/api/site-config', { headers: { 'if-none-match': tag } }))
+    expect(unchanged.status).toBe(304)
+
+    const socials = [...seed.socials].reverse()
+    const firstLink = socials[0]
+    if (!firstLink) throw new Error('missing link')
+    socials[0] = { ...firstLink, label: 'Sky mirror', url: 'https://bsky.app/profile/example.test' }
+    redis.store.set('site:config', JSON.stringify({ ...seed, version: 33, socials }))
+    const changed = await handler(new Request('https://link.example/api/site-config', { headers: { 'if-none-match': tag } }))
+    expect(changed.status).toBe(200)
+    const body = (await changed.json()) as { socials: Array<{ id: string; label: string; url: string }> }
+    expect(body.socials.map((link) => link.id)).toEqual([...seed.socials].reverse().map((link) => link.id))
+    expect(body.socials[0]).toMatchObject({ label: 'Sky mirror', url: 'https://bsky.app/profile/example.test' })
+    redis.restore()
+  })
 })
