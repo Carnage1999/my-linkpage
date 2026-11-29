@@ -3,6 +3,32 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
+function packageName(id: string): string {
+  const marker = 'node_modules/'
+  if (!id.includes(marker)) return ''
+  const bundled = id.split(marker).pop() ?? ''
+  return bundled.startsWith('@') ? bundled.split('/').slice(0, 2).join('/') : bundled.split('/')[0]
+}
+
+// Recharts' own dependencies, including the victory-vendor d3 entry it
+// imports. The homepage does not import these. Leaving one of them in the
+// manage chunk makes the chart chunk import that chunk back.
+const chartOnlyPackages = new Set([
+  '@reduxjs/toolkit',
+  'clsx',
+  'decimal.js-light',
+  'es-toolkit',
+  'eventemitter3',
+  'immer',
+  'react-is',
+  'react-redux',
+  'redux',
+  'redux-thunk',
+  'reselect',
+  'tiny-invariant',
+  'victory-vendor',
+])
+
 export default defineConfig({
   plugins: [tailwindcss(), react()],
   server: {
@@ -12,6 +38,8 @@ export default defineConfig({
       'X-Frame-Options': 'DENY',
       'Referrer-Policy': 'strict-origin-when-cross-origin',
       'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+      'Content-Security-Policy':
+        "default-src 'self'; script-src 'self' https://cloud.umami.is https://gc.zgo.at https://static.cloudflareinsights.com; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://cloud.umami.is https://api.umami.is https://gateway.umami.is https://*.goatcounter.com https://cloudflareinsights.com; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
     },
   },
   preview: {
@@ -21,32 +49,38 @@ export default defineConfig({
       'X-Frame-Options': 'DENY',
       'Referrer-Policy': 'strict-origin-when-cross-origin',
       'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+      'Content-Security-Policy':
+        "default-src 'self'; script-src 'self' https://cloud.umami.is https://gc.zgo.at https://static.cloudflareinsights.com; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://cloud.umami.is https://api.umami.is https://gateway.umami.is https://*.goatcounter.com https://cloudflareinsights.com; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
     },
   },
   build: {
-    rollupOptions: {
+    // Font subsets start at 2.5 KB. Keep them as files so font-src can stay 'self'.
+    assetsInlineLimit: 2048,
+    modulePreload: {
+      resolveDependencies(_filename, deps, { hostType }) {
+        if (hostType !== 'html') return deps
+        // The chart and the manage route load when that route opens.
+        return deps.filter((dep) => !dep.includes('recharts') && !dep.includes('ManagePage'))
+      },
+    },
+    rolldownOptions: {
       output: {
-        manualChunks(id) {
-          if (id.includes('node_modules/react-dom') || id.includes('node_modules/react/')) {
-            return 'react-vendor'
-          }
-          if (
-            id.includes('/motion/') ||
-            id.includes('framer-motion') ||
-            id.includes('motion-dom') ||
-            id.includes('motion-utils')
-          ) {
-            return 'motion'
-          }
-          if (id.includes('node_modules/i18next') || id.includes('node_modules/react-i18next')) {
-            return 'i18n'
-          }
-          if (id.includes('node_modules/recharts') || id.includes('node_modules/d3-')) {
-            return 'recharts'
-          }
-          if (id.includes('node_modules/react-router')) {
-            return 'router'
-          }
+        codeSplitting: {
+          groups: [
+            {
+              // React and use-sync-external-store stay out of this chunk.
+              // The homepage imports both, so pulling them in would load the chart.
+              debugName: 'recharts',
+              includeDependenciesRecursively: false,
+              name(id) {
+                const pkg = packageName(id)
+                if (pkg === 'recharts' || pkg === 'd3' || pkg.startsWith('d3-') || chartOnlyPackages.has(pkg)) return 'recharts'
+                // Recharts imports the shim entry. The homepage imports with-selector, so the shim is the one that moves.
+                if (pkg === 'use-sync-external-store' && id.includes('shim')) return 'recharts'
+                return null
+              },
+            },
+          ],
         },
       },
     },
