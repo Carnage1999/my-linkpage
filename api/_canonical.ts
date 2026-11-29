@@ -1,7 +1,7 @@
 /**
  * Public cache keys include the query string. Only an allowlisted `lng`,
- * a `v` bust presented with a valid admin token, or a sole `fresh` value
- * (an anonymous no-store read after a missed CDN purge) may vary the response.
+ * a `v` bust presented with a valid admin token, or a sole 1–13 digit
+ * `fresh` (an anonymous no-store read after a missed CDN purge) may vary the response.
  * Everything else is rewritten onto the bare path so it shares one CDN entry.
  */
 
@@ -23,14 +23,18 @@ export function privateBustValue(url: URL): string | null {
   return value ? value : null
 }
 
+/** Sole `fresh` of 1–13 digits. `Date.now()` fits; anything else is junk. */
+const FRESH_VALUE = /^\d{1,13}$/
+
 /**
- * Sole `fresh` value. The origin answers this with no-store and no CDN
- * headers, so it is not a second cache key for the public document.
+ * Sole numeric `fresh`. Middleware lets this one URL through, and the origin
+ * answers it with no-store and no CDN headers. Both sides use this check.
  */
 export function isPublicFresh(url: URL): boolean {
   const keys = searchKeys(url)
   if (keys.length !== 1 || keys[0] !== 'fresh') return false
-  return Boolean(url.searchParams.get('fresh'))
+  const value = url.searchParams.get('fresh')
+  return value != null && FRESH_VALUE.test(value)
 }
 
 /** Keep a well-formed `lng` and drop every other parameter. */

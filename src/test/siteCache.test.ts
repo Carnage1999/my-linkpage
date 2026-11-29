@@ -95,19 +95,22 @@ describe('site config CDN cache', () => {
     const redis = installMemoryRedis()
     const seed = JSON.parse(readFileSync('public/siteConfig.json', 'utf8')) as { version?: number }
     redis.store.set('site:config', JSON.stringify({ ...seed, version: 33 }))
-    const fresh = await handler(new Request('https://link.example/api/site-config?fresh=1'))
+    const fresh = await handler(new Request('https://link.example/api/site-config?fresh=1234567890123'))
     expect(fresh.status).toBe(200)
     expect(fresh.headers.get('Cache-Control')).toBe('private, no-store')
+    expect(fresh.headers.get('Cache-Control')).not.toMatch(/s-maxage/)
     expect(fresh.headers.get('Vercel-CDN-Cache-Control')).toBeNull()
     expect(fresh.headers.get('CDN-Cache-Control')).toBeNull()
     const repeated = await handler(
       new Request('https://link.example/api/site-config?fresh=2', { headers: { 'if-none-match': fresh.headers.get('etag') ?? '"site"' } }),
     )
     expect(repeated.status).toBe(200)
-    const empty = await handler(new Request('https://link.example/api/site-config?fresh='))
-    expect(empty.status).toBe(308)
-    const mixed = await handler(new Request('https://link.example/api/site-config?fresh=1&v=1'))
-    expect(mixed.status).toBe(308)
+    expect(repeated.headers.get('Cache-Control')).not.toMatch(/s-maxage/)
+    for (const query of ['fresh=', 'fresh=abc', 'fresh=12345678901234', 'fresh=1&v=1']) {
+      const rejected = await handler(new Request(`https://link.example/api/site-config?${query}`))
+      expect(rejected.status).toBe(308)
+      expect(rejected.headers.get('Location')).toBe('https://link.example/api/site-config')
+    }
     redis.restore()
   })
 

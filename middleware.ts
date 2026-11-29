@@ -7,7 +7,7 @@
  */
 
 import { next, rewrite } from '@vercel/functions'
-import { bareUrl, canonicalOgUrl, privateBustValue, searchKeys } from './api/_canonical'
+import { bareUrl, canonicalOgUrl, isPublicFresh, privateBustValue, searchKeys } from './api/_canonical'
 import { verifyToken } from './api/stats/_token'
 
 export const config = {
@@ -31,6 +31,9 @@ export default async function middleware(request: Request): Promise<Response> {
 
   if (url.pathname !== '/api/site-config' && url.pathname !== '/api/stats/scripts') return next()
   if (searchKeys(url).length === 0) return next()
+  // Only the site document. Scripts and og keep their own query rules, so a
+  // fresh value there is still rewritten and does not become a cache key.
+  if (url.pathname === '/api/site-config' && isPublicFresh(url)) return next()
   if (privateBustValue(url) && (await verifyToken(bearer(request)))) return next()
   return rewrite(bareUrl(url))
 }
