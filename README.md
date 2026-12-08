@@ -33,7 +33,7 @@ A multilingual link-in-bio page built with React, Vite, TypeScript, and Tailwind
 | Routing | react-router 7 |
 | Build | Vite 8 |
 | Styling | Tailwind CSS 4 (`@tailwindcss/vite`), Headless UI |
-| Animation | Motion |
+| Animation | Motion 15 |
 | i18n | Homepage texts in the site config; dashboard labels in `src/manage/copy.ts` |
 | Charts | Recharts 3 |
 | Icons | simple-icons 16 (full set, path stored at save) |

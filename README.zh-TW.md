@@ -33,7 +33,7 @@
 | 路由 | react-router-dom 7 |
 | 建置 | Vite 8 |
 | 樣式 | Tailwind CSS 4（`@tailwindcss/vite`）、Headless UI |
-| 動畫 | Motion |
+| 動畫 | Motion 15 |
 | 國際化 | 首頁文案在網站設定；後台文字在 `src/manage/copy.ts` |
 | 圖表 | Recharts |
 | 圖示 | simple-icons（完整圖庫，儲存時寫入 path） |

@@ -33,7 +33,7 @@
 | Маршрутизация | react-router-dom 7 |
 | Сборка | Vite 8 |
 | Стилизация | Tailwind CSS 4 (`@tailwindcss/vite`), Headless UI |
-| Анимации | Motion |
+| Анимации | Motion 15 |
 | i18n | Тексты главной в конфиге сайта; подписи панели в `src/manage/copy.ts` |
 | Графики | Recharts |
 | Иконки | simple-icons (полный набор, path сохраняется) |
