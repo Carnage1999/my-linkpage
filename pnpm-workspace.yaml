@@ -9,8 +9,7 @@ minimumReleaseAge: 4320
 # happy-dom is an optional peer of Vitest. Tests run in jsdom, and the
 # installed happy-dom 20.x line has unpatched RCE and SSRF advisories.
 # "-" drops that unused optional dependency (and its vulnerable ws copy).
-# satori pins fflate 0.7.3 exactly. 0.7.5 is the patched release on the
-# same 0.7 line that satori and opentype.js already accept.
+# satori 0.64 depends on fflate 0.7.5, and opentype.js accepts that release,
+# so the old override that forced 0.7.5 over satori's 0.7.3 pin is unused.
 overrides:
   happy-dom: '-'
-  fflate: 0.7.5
