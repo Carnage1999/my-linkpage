@@ -33,7 +33,7 @@
 | 路由 | react-router-dom 7 |
 | 建置 | Vite 8 |
 | 樣式 | Tailwind CSS 4（`@tailwindcss/vite`）、Headless UI |
-| 動畫 | Motion |
+| 動畫 | Motion 15 |
 | 國際化 | 首頁文案在網站設定；後台文字在 `src/manage/copy.ts` |
 | 圖表 | Recharts |
 | 圖示 | simple-icons（完整圖庫，儲存時寫入 path） |
@@ -42,7 +42,7 @@
 | 字型 | @fontsource-variable（Manrope、Space Grotesk） |
 | 測試 | Vitest 5、Testing Library、Playwright、axe-core |
 | 程式碼檢查 | ESLint 10、Prettier |
-| 套件管理器 | pnpm 12（在 `packageManager` 釘選為 `pnpm@12.18.0`） |
+| 套件管理器 | pnpm 12（在 `packageManager` 釘選為 `pnpm@12.27.0`） |
 | CI | GitHub Actions（Node 24） |
 
 ## 快速開始
@@ -51,7 +51,7 @@
 
 ```bash
 corepack enable
-corepack install   # 依 packageManager 啟用 pnpm 12.18.0
+corepack install   # 依 packageManager 啟用 pnpm 12.27.0
 pnpm install
 pnpm dev        # 開發伺服器
 pnpm build      # 更新 sitemap + 產生 OG 圖片 + 正式環境建置

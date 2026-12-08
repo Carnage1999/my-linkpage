@@ -33,7 +33,7 @@ A multilingual link-in-bio page built with React, Vite, TypeScript, and Tailwind
 | Routing | react-router 7 |
 | Build | Vite 8 |
 | Styling | Tailwind CSS 4 (`@tailwindcss/vite`), Headless UI |
-| Animation | Motion |
+| Animation | Motion 15 |
 | i18n | Homepage texts in the site config; dashboard labels in `src/manage/copy.ts` |
 | Charts | Recharts 3 |
 | Icons | simple-icons 16 (full set, path stored at save) |
@@ -42,7 +42,7 @@ A multilingual link-in-bio page built with React, Vite, TypeScript, and Tailwind
 | Fonts | @fontsource-variable (Manrope, Space Grotesk) |
 | Testing | Vitest 5, Testing Library, Playwright, axe-core |
 | Linting | ESLint 10, Prettier |
-| Package manager | pnpm 12 (pinned as `pnpm@12.18.0` in `packageManager`) |
+| Package manager | pnpm 12 (pinned as `pnpm@12.27.0` in `packageManager`) |
 | CI | GitHub Actions (Node 24) |
 
 ## Getting Started
@@ -51,7 +51,7 @@ Node.js 24 (the version CI uses). Node.js 22.22 or newer also satisfies the inst
 
 ```bash
 corepack enable
-corepack install   # activates pnpm 12.18.0 from packageManager
+corepack install   # activates pnpm 12.27.0 from packageManager
 pnpm install
 pnpm dev        # development server
 pnpm build      # sitemap update + OG image + production build

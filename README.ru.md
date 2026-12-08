@@ -33,7 +33,7 @@
 | Маршрутизация | react-router-dom 7 |
 | Сборка | Vite 8 |
 | Стилизация | Tailwind CSS 4 (`@tailwindcss/vite`), Headless UI |
-| Анимации | Motion |
+| Анимации | Motion 15 |
 | i18n | Тексты главной в конфиге сайта; подписи панели в `src/manage/copy.ts` |
 | Графики | Recharts |
 | Иконки | simple-icons (полный набор, path сохраняется) |
@@ -42,7 +42,7 @@
 | Шрифты | @fontsource-variable (Manrope, Space Grotesk) |
 | Тестирование | Vitest 5, Testing Library, Playwright, axe-core |
 | Линтинг | ESLint 10, Prettier |
-| Менеджер пакетов | pnpm 12 (закреплён как `pnpm@12.18.0` в `packageManager`) |
+| Менеджер пакетов | pnpm 12 (закреплён как `pnpm@12.27.0` в `packageManager`) |
 | CI | GitHub Actions (Node 24) |
 
 ## Начало работы
@@ -51,7 +51,7 @@
 
 ```bash
 corepack enable
-corepack install   # активирует pnpm 12.18.0 из packageManager
+corepack install   # активирует pnpm 12.27.0 из packageManager
 pnpm install
 pnpm dev        # сервер разработки
 pnpm build      # обновление sitemap + OG-изображение + production-сборка

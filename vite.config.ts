@@ -13,9 +13,10 @@ function packageName(id: string): string {
 // Recharts' own dependencies, including the victory-vendor d3 entry it
 // imports. The homepage does not import these. Leaving one of them in the
 // manage chunk makes the chart chunk import that chunk back.
+// clsx is not in this set: recharts 3.11 dropped it, and the homepage
+// still reaches clsx through Headless UI.
 const chartOnlyPackages = new Set([
   '@reduxjs/toolkit',
-  'clsx',
   'decimal.js-light',
   'es-toolkit',
   'eventemitter3',
