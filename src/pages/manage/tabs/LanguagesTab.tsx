@@ -22,6 +22,14 @@ const LABELS = {
   darkMode: 'manageKeyDarkMode',
   skipToContent: 'manageKeySkip',
   opensInNewTab: 'manageKeyNewTab',
+  profilesOne: 'manageKeyProfilesOne',
+  profilesFew: 'manageKeyProfilesFew',
+  profilesMany: 'manageKeyProfilesMany',
+  profilesOther: 'manageKeyProfilesOther',
+  loadingLinks: 'manageKeyLoading',
+  loadError: 'manageKeyLoadError',
+  reload: 'manageKeyReload',
+  emptyLinks: 'manageKeyEmpty',
 } as const satisfies Record<PublicKey, ManageKey>
 
 const GROUPS = [

@@ -13,14 +13,14 @@
 - **動態 OG 圖片** — Serverless 端點（`/api/og`）使用 Web Standard API 依請求即時產生 1200×630 社群預覽圖，始終反映最新設定
 - **多語系** — EN / RU / ZH-TW，自動偵測瀏覽器語言（簡體中文 → 正體中文）
 - **深色 / 淺色模式** — 跟隨系統偏好；使用者的切換選擇透過 `localStorage` 保存
-- **動畫效果** — Motion 進場過渡動畫，支援 `prefers-reduced-motion`
-- **自託管字型** — 透過 `@fontsource-variable` 提供 Manrope 與 Space Grotesk 可變字型
+- **動態** — 列 hover、按鈕按壓與語言選單的短過渡，支援 `prefers-reduced-motion`。管理頁圖表仍使用 Motion
+- **自託管字型** — 透過 `@fontsource` 提供 IBM Plex Serif 與 IBM Plex Sans（拉丁與西里爾）。中日韓使用裝置上的字型
 - **分析** — `/manage` 可選 Upstash、GoatCounter、Cloudflare Web Analytics 或 Umami。點擊紀錄寫入 Upstash Redis，不依賴分析腳本。
 - **SEO** — 動態 meta/OG/Twitter 標籤、JSON-LD Person schema、hreflang、canonical 連結
 - **無障礙** — skip link、語意化 HTML、ARIA 標籤、`aria-live` 回饋、WCAG 對比度；E2E 中包含 axe-core 無障礙稽核
 - **錯誤邊界** — 頂層崩潰備援 UI，附重新載入按鈕
 - **剪貼簿備援** — `navigator.clipboard` 搭配 `execCommand` 備援
-- **效能** — LazyMotion tree-shaking、Vite 手動 chunk 分割
+- **效能** — Vite 手動 chunk 分割。Motion 只留在管理頁圖表
 - **測試** — Vitest + Testing Library 單元測試；Playwright E2E 測試（Chromium、Firefox、WebKit）+ axe-core 無障礙稽核
 - **CI/CD** — GitHub Actions 兩階段流水線：lint → typecheck → test → build，接著 E2E 與無障礙測試
 - **程式碼品質** — TypeScript 6 strict mode、ESLint 10、Prettier、`pnpm check` 流水線
@@ -39,7 +39,7 @@
 | 圖示 | simple-icons（完整圖庫，儲存時寫入 path） |
 | OG 圖片 | satori、@resvg/resvg-js（建置時期 + serverless） |
 | 統計後端 | Upstash Redis（REST API，無需 SDK） |
-| 字型 | @fontsource-variable（Manrope、Space Grotesk） |
+| 字型 | @fontsource（IBM Plex Serif、IBM Plex Sans） |
 | 測試 | Vitest 5、Testing Library、Playwright、axe-core |
 | 程式碼檢查 | ESLint 10、Prettier |
 | 套件管理器 | pnpm 12（在 `packageManager` 釘選為 `pnpm@12.30.1`） |

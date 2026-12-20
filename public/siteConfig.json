@@ -45,7 +45,15 @@
         "avatarAlt": "Photo of Han-che Wang",
         "skipToContent": "Skip to content",
         "opensInNewTab": "opens in new tab",
-        "pageTitle": "Wang — Link Page"
+        "pageTitle": "Wang — Link Page",
+        "profilesOne": "{count} profile",
+        "profilesFew": "{count} profiles",
+        "profilesMany": "{count} profiles",
+        "profilesOther": "{count} profiles",
+        "loadingLinks": "Loading links",
+        "loadError": "Couldn't load links.",
+        "reload": "Reload",
+        "emptyLinks": "No links yet."
       },
       "ru": {
         "title": "Привет, я Wang",
@@ -64,7 +72,15 @@
         "avatarAlt": "Фото Ханьчжэ Вана",
         "skipToContent": "Перейти к содержимому",
         "opensInNewTab": "открывается в новой вкладке",
-        "pageTitle": "Wang — Страница ссылок"
+        "pageTitle": "Wang — Страница ссылок",
+        "profilesOne": "{count} профиль",
+        "profilesFew": "{count} профиля",
+        "profilesMany": "{count} профилей",
+        "profilesOther": "{count} профилей",
+        "loadingLinks": "Загрузка ссылок",
+        "loadError": "Не удалось загрузить ссылки.",
+        "reload": "Обновить",
+        "emptyLinks": "Ссылок пока нет."
       },
       "zh-TW": {
         "title": "嗨，我是 Wang",
@@ -83,7 +99,15 @@
         "avatarAlt": "王瀚哲的照片",
         "skipToContent": "跳到主要內容",
         "opensInNewTab": "在新分頁中開啟",
-        "pageTitle": "Wang — 連結頁面"
+        "pageTitle": "Wang — 連結頁面",
+        "profilesOne": "{count} 個連結",
+        "profilesFew": "{count} 個連結",
+        "profilesMany": "{count} 個連結",
+        "profilesOther": "{count} 個連結",
+        "loadingLinks": "正在載入連結",
+        "loadError": "無法載入連結。",
+        "reload": "重新載入",
+        "emptyLinks": "還沒有連結。"
       }
     }
   },

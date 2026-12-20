@@ -14,7 +14,7 @@ function packageName(id: string): string {
 // imports. The homepage does not import these. Leaving one of them in the
 // manage chunk makes the chart chunk import that chunk back.
 // clsx is not in this set: recharts 3.11 dropped it, and the homepage
-// still reaches clsx through Headless UI.
+// still reaches clsx through Headless UI's switch.
 const chartOnlyPackages = new Set([
   '@reduxjs/toolkit',
   'decimal.js-light',
@@ -76,8 +76,10 @@ export default defineConfig({
               name(id) {
                 const pkg = packageName(id)
                 if (pkg === 'recharts' || pkg === 'd3' || pkg.startsWith('d3-') || chartOnlyPackages.has(pkg)) return 'recharts'
-                // Recharts imports the shim entry. The homepage imports with-selector, so the shim is the one that moves.
-                if (pkg === 'use-sync-external-store' && id.includes('shim')) return 'recharts'
+                // The homepage switch does not import this package. Recharts uses the shim,
+                // and the manage dashboard uses with-selector through Headless UI. Keeping
+                // the whole package in the chart chunk stops those two chunks importing each other.
+                if (pkg === 'use-sync-external-store') return 'recharts'
                 return null
               },
             },

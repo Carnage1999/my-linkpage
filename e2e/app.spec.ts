@@ -8,7 +8,11 @@ const SOCIAL_LINKS = [
   { id: 'x', label: 'X', url: 'https://x.com/wang_hanzhe' },
   { id: 'line', label: 'Line', url: 'https://line.me/ti/p/Oc10OLyIM0' },
   { id: 'telegram', label: 'Telegram', url: 'https://t.me/WHZ1999' },
-  { id: 'linkedin', label: 'LinkedIn', url: 'https://www.linkedin.com/in/hanzhe-wang/' },
+  {
+    id: 'linkedin',
+    label: 'LinkedIn',
+    url: 'https://www.linkedin.com/in/hanzhe-wang/',
+  },
 ] as const
 
 const LANGUAGES = [
@@ -51,11 +55,17 @@ async function resetStorage(page: Page) {
 // ─── Core rendering ──────────────────────────────────────
 
 test.describe('Core rendering', () => {
-  test.beforeEach(async ({ page }) => { await resetStorage(page) })
+  test.beforeEach(async ({ page }) => {
+    await resetStorage(page)
+  })
 
   test('displays profile heading, subtitle, and avatar', async ({ page }) => {
-    await expect(page.getByRole('heading', { name: "Hi, I'm Wang" })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Links & socials' })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: "Hi, I'm Wang" })
+    ).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'Links & socials' })
+    ).toBeVisible()
     await expect(page.getByRole('img', { name: /photo of/i })).toBeVisible()
   })
 
@@ -69,26 +79,36 @@ test.describe('Core rendering', () => {
     }
   })
 
-  test('shows "About me" intro section', async ({ page }) => {
-    await expect(page.getByText('About me')).toBeVisible()
+  test('shows the bio under the title without an about card', async ({
+    page,
+  }) => {
+    await expect(page.getByText('About me')).toHaveCount(0)
     await expect(page.getByText('I am Han-che Wang.')).toBeVisible()
+    await expect(page.getByText('link.w1999.me')).toBeVisible()
+    await expect(page.getByText('6 profiles')).toBeVisible()
   })
 
   test('shows footer', async ({ page }) => {
-    await expect(page.getByText('Built with ♥')).toBeVisible()
+    await expect(page.locator('.built-with')).toContainText('Built with')
+    await expect(page.locator('.heart')).toBeVisible()
+    await expect(page.locator('.author')).toHaveText('Han-che Wang')
   })
 })
 
 // ─── Dark mode ───────────────────────────────────────────
 
 test.describe('Dark mode', () => {
-  test.beforeEach(async ({ page }) => { await resetStorage(page) })
+  test.beforeEach(async ({ page }) => {
+    await resetStorage(page)
+  })
 
   test('defaults to light mode without system preference', async ({ page }) => {
     await expect(page.locator('html')).not.toHaveClass(/dark/)
   })
 
-  test('toggle switches to dark and persists across reload', async ({ page }) => {
+  test('toggle switches to dark and persists across reload', async ({
+    page,
+  }) => {
     await page.getByRole('switch').click()
     await expect(page.locator('html')).toHaveClass(/dark/)
 
@@ -120,10 +140,14 @@ test.describe('Dark mode', () => {
 // ─── Language switcher ───────────────────────────────────
 
 test.describe('Language switcher', () => {
-  test.beforeEach(async ({ page }) => { await resetStorage(page) })
+  test.beforeEach(async ({ page }) => {
+    await resetStorage(page)
+  })
 
   for (const lang of LANGUAGES) {
-    test(`switches to ${lang.code} and updates title + subtitle`, async ({ page }) => {
+    test(`switches to ${lang.code} and updates title + subtitle`, async ({
+      page,
+    }) => {
       await page.getByRole('button', { name: lang.button }).click()
       await page.getByRole('option', { name: lang.option }).click()
 
@@ -172,52 +196,80 @@ test.describe('Copy to clipboard', () => {
     await resetStorage(page)
   })
 
-  test('copy button shows "Copied" feedback and writes correct URL', async ({ page, browserName }) => {
-    const copyBtn = page.getByRole('button', { name: /Copy GitHub/i })
+  test('copy button shows "Copied" feedback and writes correct URL', async ({
+    page,
+    browserName,
+  }) => {
+    const copyBtn = page
+      .locator('#social-links .link-row')
+      .filter({ hasText: 'GitHub' })
+      .locator('.copy-button')
     await copyBtn.click()
 
     // The animated (non-invisible) text should now read "Copied"
-    await expect(copyBtn.locator('span.col-start-1:not(.invisible)', { hasText: 'Copied' })).toBeVisible()
+    await expect(copyBtn.locator('.copy-label')).toHaveText('Copied')
 
     // Clipboard verification only works reliably in Chromium
     if (browserName === 'chromium') {
-      const clipboard = await page.evaluate(() => navigator.clipboard.readText())
+      const clipboard = await page.evaluate(() =>
+        navigator.clipboard.readText()
+      )
       expect(clipboard).toBe('https://github.com/Carnage1999')
     }
   })
 
   test('"Copied" feedback disappears after timeout', async ({ page }) => {
-    const copyBtn = page.getByRole('button', { name: /Copy GitHub/i })
+    const copyBtn = page
+      .locator('#social-links .link-row')
+      .filter({ hasText: 'GitHub' })
+      .locator('.copy-button')
     await copyBtn.click()
-    await expect(copyBtn.locator('span.col-start-1:not(.invisible)', { hasText: 'Copied' })).toBeVisible()
+    await expect(copyBtn.locator('.copy-label')).toHaveText('Copied')
 
-    // Feedback clears after ~1.5 s — the text reverts back to "Copy"
-    await expect(copyBtn.locator('span.col-start-1:not(.invisible)', { hasText: 'Copy' })).toBeVisible({ timeout: 3000 })
+    // Feedback clears after 1.8s — the label reverts to "Copy"
+    await expect(copyBtn.locator('.copy-label')).toHaveText('Copy', {
+      timeout: 4000,
+    })
   })
 
-  test('copying a different link replaces the previous feedback', async ({ page, browserName }) => {
-    const githubBtn = page.getByRole('button', { name: /Copy GitHub/i })
+  test('copying a different link replaces the previous feedback', async ({
+    page,
+    browserName,
+  }) => {
+    const githubBtn = page
+      .locator('#social-links .link-row')
+      .filter({ hasText: 'GitHub' })
+      .locator('.copy-button')
     await githubBtn.click()
-    await expect(githubBtn.locator('span.col-start-1:not(.invisible)', { hasText: 'Copied' })).toBeVisible()
+    await expect(githubBtn.locator('.copy-label')).toHaveText('Copied')
 
-    const blueskyBtn = page.getByRole('button', { name: /Copy Bluesky/i })
+    const blueskyBtn = page
+      .locator('#social-links .link-row')
+      .filter({ hasText: 'Bluesky' })
+      .locator('.copy-button')
     await blueskyBtn.click()
 
     if (browserName === 'chromium') {
-      const clipboard = await page.evaluate(() => navigator.clipboard.readText())
+      const clipboard = await page.evaluate(() =>
+        navigator.clipboard.readText()
+      )
       expect(clipboard).toBe('https://bsky.app/profile/w1999.me')
     }
     // Bluesky button should now show Copied
-    await expect(blueskyBtn.locator('span.col-start-1:not(.invisible)', { hasText: 'Copied' })).toBeVisible()
+    await expect(blueskyBtn.locator('.copy-label')).toHaveText('Copied')
   })
 })
 
 // ─── Accessibility ───────────────────────────────────────
 
 test.describe('Accessibility', () => {
-  test.beforeEach(async ({ page }) => { await resetStorage(page) })
+  test.beforeEach(async ({ page }) => {
+    await resetStorage(page)
+  })
 
-  test('"Skip to content" link is focusable and points to #social-links', async ({ page }) => {
+  test('"Skip to content" link is focusable and points to #social-links', async ({
+    page,
+  }) => {
     const skipLink = page.getByRole('link', { name: /skip to content/i })
     await skipLink.focus()
     await expect(skipLink).toBeVisible()
@@ -240,9 +292,13 @@ test.describe('Accessibility', () => {
 // ─── SEO / meta tags ────────────────────────────────────
 
 test.describe('SEO meta tags', () => {
-  test.beforeEach(async ({ page }) => { await resetStorage(page) })
+  test.beforeEach(async ({ page }) => {
+    await resetStorage(page)
+  })
 
-  test('has correct default page title and meta description', async ({ page }) => {
+  test('has correct default page title and meta description', async ({
+    page,
+  }) => {
     await expect(page).toHaveTitle('Wang — Link Page')
     const desc = page.locator('meta[name="description"]').last()
     await expect(desc).toHaveAttribute('content', /Han-che Wang/i)
@@ -254,8 +310,14 @@ test.describe('SEO meta tags', () => {
   })
 
   test('has Open Graph tags', async ({ page }) => {
-    await expect(page.locator('meta[property="og:title"]').last()).toHaveAttribute('content', /.+/)
-    await expect(page.locator('meta[property="og:description"]').last()).toHaveAttribute('content', /.+/)
-    await expect(page.locator('meta[property="og:type"]').last()).toHaveAttribute('content', 'profile')
+    await expect(
+      page.locator('meta[property="og:title"]').last()
+    ).toHaveAttribute('content', /.+/)
+    await expect(
+      page.locator('meta[property="og:description"]').last()
+    ).toHaveAttribute('content', /.+/)
+    await expect(
+      page.locator('meta[property="og:type"]').last()
+    ).toHaveAttribute('content', 'profile')
   })
 })

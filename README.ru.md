@@ -13,14 +13,14 @@
 - **Динамическое OG-изображение** — серверный endpoint (`/api/og`) генерирует превью 1200×630 на базе Web Standard API, всегда актуальное
 - **Мультиязычность** — EN / RU / ZH-TW с автоопределением языка браузера (упрощённый китайский → традиционный китайский)
 - **Тёмная / светлая тема** — следует системным настройкам; пользовательский выбор сохраняется в `localStorage`
-- **Анимации** — входные переходы Motion с поддержкой `prefers-reduced-motion`
-- **Самостоятельно размещённые шрифты** — переменные шрифты Manrope и Space Grotesk через `@fontsource-variable`
+- **Движение** — короткие реакции строки, кнопок и меню языка с поддержкой `prefers-reduced-motion`. График панели по-прежнему на Motion
+- **Самостоятельно размещённые шрифты** — IBM Plex Serif и IBM Plex Sans через `@fontsource` (латиница и кириллица). Для CJK используются шрифты устройства
 - **Аналитика** — Upstash, GoatCounter, Cloudflare Web Analytics или Umami на `/manage`. Клики пишутся в Upstash Redis и не зависят от скрипта аналитики.
 - **SEO** — динамические мета-теги/OG/Twitter, JSON-LD Person schema, hreflang, канонический URL
 - **Доступность** — skip-ссылка, семантический HTML, ARIA-метки, `aria-live` обратная связь, WCAG контраст; аудит axe-core в E2E
 - **Обработка ошибок** — аварийный fallback верхнего уровня с кнопкой перезагрузки
 - **Копирование в буфер** — `navigator.clipboard` с fallback на `execCommand`
-- **Производительность** — tree-shaking LazyMotion, ручное разделение чанков Vite
+- **Производительность** — ручное разделение чанков Vite. Motion остаётся только у графика панели
 - **Тестирование** — юнит-тесты Vitest + Testing Library; E2E-тесты Playwright (Chromium, Firefox, WebKit) + аудит доступности axe-core
 - **CI/CD** — двухэтапный пайплайн GitHub Actions: lint → typecheck → test → build, затем E2E и аудит доступности
 - **Качество кода** — TypeScript 6 strict mode, ESLint 10, Prettier, пайплайн `pnpm check`
@@ -39,7 +39,7 @@
 | Иконки | simple-icons (полный набор, path сохраняется) |
 | OG-изображение | satori, @resvg/resvg-js (сборка + serverless) |
 | Бэкенд статистики | Upstash Redis (REST API, без SDK) |
-| Шрифты | @fontsource-variable (Manrope, Space Grotesk) |
+| Шрифты | @fontsource (IBM Plex Serif, IBM Plex Sans) |
 | Тестирование | Vitest 5, Testing Library, Playwright, axe-core |
 | Линтинг | ESLint 10, Prettier |
 | Менеджер пакетов | pnpm 12 (закреплён как `pnpm@12.30.1` в `packageManager`) |
