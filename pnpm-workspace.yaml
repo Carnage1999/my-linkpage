@@ -6,10 +6,16 @@ allowBuilds:
 # 3 days. The lockfile is older than this window, so a frozen install still resolves.
 minimumReleaseAge: 4320
 
+# typescript stays on 6.0.3. typescript-eslint@8.76.0, the newest release,
+# peers `typescript >=4.8.4 <6.1.0`. There is no stable TypeScript 6.1.
+# TypeScript 7.0.2 is the newest 7.x outside this age window, and 7.1.2 is
+# latest; neither satisfies that peer range.
+#
 # happy-dom is an optional peer of Vitest. Tests run in jsdom, and the
-# installed happy-dom 20.x line has unpatched RCE and SSRF advisories.
+# happy-dom 20.x line has unpatched RCE and SSRF advisories.
 # "-" drops that unused optional dependency (and its vulnerable ws copy).
-# satori 0.64 depends on fflate 0.7.5, and opentype.js accepts that release,
-# so the old override that forced 0.7.5 over satori's 0.7.3 pin is unused.
+# satori 0.67 still depends on fflate 0.7.5, and opentype.js accepts that
+# release, so the old override that forced 0.7.5 over satori's 0.7.3 pin
+# is unused.
 overrides:
   happy-dom: '-'
