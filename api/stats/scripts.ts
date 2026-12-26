@@ -10,6 +10,7 @@ import { hashClientIp } from './_redis'
 import { scriptsFromStored } from './_settings'
 import { readPublicDocument } from './_site-store'
 import { verifyToken } from './_token'
+import { withSentry } from '../_sentry'
 
 export const config = { runtime: 'edge' }
 
@@ -24,7 +25,7 @@ function bearer(request: Request): string {
   return header.startsWith('Bearer ') ? header.slice(7) : ''
 }
 
-export default async function handler(request: Request): Promise<Response> {
+async function handler(request: Request): Promise<Response> {
   if (request.method !== 'GET' && request.method !== 'HEAD') return json({ error: 'Method not allowed' }, 405)
   const url = new URL(request.url)
   if (searchKeys(url).length > 0) {
@@ -40,3 +41,5 @@ export default async function handler(request: Request): Promise<Response> {
   if (read.kind !== 'ready' || privateBustValue(url)) return json(scripts, 200, NO_STORE)
   return json(scripts, 200, undefined, publicCdnHeaders())
 }
+
+export default withSentry(handler)

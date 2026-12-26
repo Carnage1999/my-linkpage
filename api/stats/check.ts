@@ -4,6 +4,7 @@
  */
 
 import { handleCheck } from './_handlers'
+import { withSentry } from '../_sentry'
 
 export const config = { runtime: 'edge' }
-export default handleCheck
+export default withSentry(handleCheck)

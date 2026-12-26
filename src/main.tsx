@@ -7,8 +7,11 @@ import '@fontsource/ibm-plex-mono/400.css'
 import '@fontsource/ibm-plex-mono/500.css'
 import { createRoot } from 'react-dom/client'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { initSentry } from './lib/sentry'
 import { AppRouter } from './router'
 import './index.css'
+
+initSentry()
 
 const rootElement = document.getElementById('root')
 

@@ -15,12 +15,13 @@ import { readRuntimeSite } from './_site-store'
 import { resolveTimeZone } from './_settings'
 import { isStatsEnabled } from './_token'
 import { parseUserAgent } from './_ua'
+import { withSentry } from '../_sentry'
 
 export const config = { runtime: 'edge' }
 
 const FIELD = /^[a-z0-9_.:-]{1,80}$/i
 
-export default async function handler(request: Request): Promise<Response> {
+async function handler(request: Request): Promise<Response> {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204 })
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
   if (!isStatsEnabled() || !isRedisConfigured()) return json({ error: 'Stats not enabled' }, 501)
@@ -59,3 +60,5 @@ export default async function handler(request: Request): Promise<Response> {
     return json({ error: 'Internal error' }, 500)
   }
 }
+
+export default withSentry(handler)

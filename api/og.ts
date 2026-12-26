@@ -22,6 +22,7 @@ import {
   SITE_CDN_CACHE,
   siteCacheTag,
 } from './_ogdeps.js'
+import { withSentry } from './_sentryNode'
 
 const nativeRequire = createRequire(import.meta.url)
 
@@ -274,7 +275,7 @@ function fallbackLocation(request: Request): string {
 
 const NO_STORE = 'private, no-store'
 
-export async function GET(request: Request): Promise<Response> {
+async function handleOg(request: Request): Promise<Response> {
   const url = new URL(request.url)
   const canonical = canonicalOgUrl(url)
   if (canonical.href !== url.href) {
@@ -335,3 +336,5 @@ export async function GET(request: Request): Promise<Response> {
     return new Response(null, { status: 302, headers: { Location: fallbackLocation(request), 'Cache-Control': NO_STORE } })
   }
 }
+
+export const GET = withSentry(handleOg)
