@@ -17,8 +17,7 @@ export interface LinkRow {
   iconPath?: string
 }
 
-export const fieldClass =
-  'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white'
+export const fieldClass = 'manage-field'
 
 function rowsFrom(socials: readonly { id: string; label: string; url: string; iconSlug?: string; iconPath?: string }[]): LinkRow[] {
   return socials.map((link) => ({

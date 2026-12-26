@@ -152,7 +152,6 @@
   cursor: pointer;
 }
 
-.lang-option:hover,
 .lang-option.is-active {
   background: var(--bg-surface-hover);
 }
@@ -497,6 +496,10 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .lang-option:hover {
+    background: var(--bg-surface-hover);
+  }
+
   .lang-button:hover,
   .theme-button:hover,
   .reload-button:hover,

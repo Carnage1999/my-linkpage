@@ -8,10 +8,13 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { percentChange } from '../../../../api/stats/_dates'
+import { percentChange, type StatsRange } from '../../../../api/stats/_dates'
 import type { VisitorMetric, VisitorReport } from '../../../../api/stats/_providers/types'
 import type { DashboardData } from '../../../hooks/useStats'
+import { ChartTooltip } from '../ChartTooltip'
 import { LinkHeatmap } from '../LinkHeatmap'
+
+const RANGES: StatsRange[] = [7, 30, 90]
 
 function formatDuration(seconds: number | null | undefined): string {
   if (seconds == null || !Number.isFinite(seconds)) return '—'
@@ -35,24 +38,18 @@ function Delta({ current, previous }: { current: number; previous: number | null
   if (previous == null) return null
   const change = percentChange(current, previous)
   if (change == null) {
-    return <p className="mt-0.5 text-sm text-slate-400">{String(t('manageNew'))}</p>
+    return <p className="manage-delta is-change">{t('manageNew')}</p>
   }
   const sign = change > 0 ? '+' : ''
-  const tone =
-    change > 0
-      ? 'text-emerald-600 dark:text-emerald-400'
-      : change < 0
-        ? 'text-rose-600 dark:text-rose-400'
-        : 'text-slate-400'
   return (
-    <p className={`mt-0.5 text-sm ${tone}`}>
+    <p className={`manage-delta${change === 0 ? '' : ' is-change'}`}>
       {sign}
-      {change}% {String(t('manageVsPrevious'))}
+      {change}% {t('manageVsPrevious')}
     </p>
   )
 }
 
-function StatCard({
+function Kpi({
   label,
   value,
   current,
@@ -64,39 +61,34 @@ function StatCard({
   previous?: number | null
 }) {
   return (
-    <div className="rounded-2xl border border-slate-200/60 bg-white p-5 shadow-xs dark:border-slate-800/60 dark:bg-slate-900/80">
-      <p className="text-xs font-semibold tracking-[0.18em] text-slate-500 uppercase dark:text-slate-400">
-        {label}
-      </p>
-      <p className="mt-1 font-display text-3xl font-bold tracking-tight text-slate-950 dark:text-white">
-        {value}
-      </p>
+    <div className="manage-kpi-item">
+      <p className="manage-kpi-label">{label}</p>
+      <p className="manage-kpi-value">{value}</p>
       {current != null ? <Delta current={current} previous={previous} /> : null}
     </div>
   )
 }
 
 function MetricList({ title, metrics }: { title: string; metrics: readonly VisitorMetric[] }) {
+  const { t } = useManageCopy()
   const max = Math.max(...metrics.map((metric) => metric.count), 1)
   return (
-    <section className="rounded-2xl border border-slate-200/60 bg-white p-4 dark:border-slate-800/60 dark:bg-slate-900/80">
-      <h2 className="text-xs font-semibold tracking-[0.18em] text-slate-500 uppercase dark:text-slate-400">
-        {title}
-      </h2>
+    <section>
+      <h2 className="manage-block-title">{title}</h2>
       {metrics.length === 0 ? (
-        <p className="mt-3 text-sm text-slate-400">—</p>
+        <p className="manage-empty">{t('manageNoData')}</p>
       ) : (
-        <ul className="mt-3 space-y-2">
+        <ul className="manage-removed">
           {metrics.map((metric) => (
-            <li key={metric.name} className="flex items-center gap-3 text-sm">
-              <span className="w-28 truncate text-slate-700 dark:text-slate-200">{metric.name}</span>
-              <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-800">
-                <div
-                  className="h-full rounded-full bg-slate-900 dark:bg-slate-100"
+            <li key={metric.name} className="manage-metric-row">
+              <span className="manage-metric-name">{metric.name}</span>
+              <span className="manage-bar-track" aria-hidden="true">
+                <span
+                  className="manage-bar-fill"
                   style={{ width: `${Math.max((metric.count / max) * 100, metric.count > 0 ? 4 : 0)}%` }}
                 />
-              </div>
-              <span className="w-10 text-right font-mono text-slate-500 tabular-nums">{metric.count}</span>
+              </span>
+              <span className="manage-metric-count">{metric.count}</span>
             </li>
           ))}
         </ul>
@@ -110,18 +102,18 @@ function countText(value: number | null | undefined): string {
   return value.toLocaleString()
 }
 
-function VisitorCards({ report }: { report: VisitorReport }) {
+function VisitorKpis({ report }: { report: VisitorReport }) {
   const { t } = useManageCopy()
   const totals = report.totals
   const previous = report.previous
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-      <StatCard label={String(t('managePageviews'))} value={countText(totals?.pageviews)} current={totals?.pageviews ?? undefined} previous={previous?.pageviews} />
-      <StatCard label={String(t('manageVisitors'))} value={countText(totals?.visitors)} current={totals?.visitors ?? undefined} previous={previous?.visitors} />
-      <StatCard label={String(t('manageVisits'))} value={countText(totals?.visits)} current={totals?.visits ?? undefined} previous={previous?.visits} />
-      <StatCard label={String(t('manageBounce'))} value={formatRate(totals?.bounceRate)} current={totals?.bounceRate ?? undefined} previous={previous?.bounceRate} />
-      <StatCard label={String(t('manageAvgTime'))} value={formatDuration(totals?.avgDuration)} />
-    </div>
+    <>
+      <Kpi label={t('managePageviews')} value={countText(totals?.pageviews)} current={totals?.pageviews ?? undefined} previous={previous?.pageviews} />
+      <Kpi label={t('manageVisitors')} value={countText(totals?.visitors)} current={totals?.visitors ?? undefined} previous={previous?.visitors} />
+      <Kpi label={t('manageVisits')} value={countText(totals?.visits)} current={totals?.visits ?? undefined} previous={previous?.visits} />
+      <Kpi label={t('manageBounce')} value={formatRate(totals?.bounceRate)} current={totals?.bounceRate ?? undefined} previous={previous?.bounceRate} />
+      <Kpi label={t('manageAvgTime')} value={formatDuration(totals?.avgDuration)} />
+    </>
   )
 }
 
@@ -129,29 +121,40 @@ function VisitorBreakdowns({ report }: { report: VisitorReport }) {
   const { t } = useManageCopy()
   const series = report.timeseries
   return (
-    <div className="space-y-4">
+    <div className="manage-block">
       {series.length > 0 ? (
-        <section className="h-56 rounded-2xl border border-slate-200/60 bg-white p-4 dark:border-slate-800/60 dark:bg-slate-900/80">
-          <h2 className="mb-2 text-xs font-semibold tracking-[0.18em] text-slate-500 uppercase">
-            {String(t('managePageviews'))}
-          </h2>
-          <ResponsiveContainer width="100%" height="85%">
-            <BarChart data={series}>
-              <CartesianGrid strokeDasharray="3 3" className="stroke-slate-200 dark:stroke-slate-800" />
-              <XAxis dataKey="date" tick={{ fontSize: 10 }} className="fill-slate-400 dark:fill-slate-500" tickFormatter={(value: string) => value.slice(5)} />
-              <YAxis allowDecimals={false} tick={{ fontSize: 10 }} className="fill-slate-400 dark:fill-slate-500" />
-              <Tooltip />
-              <Bar dataKey="pageviews" fill="#f59e0b" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+        <section>
+          <h2 className="manage-block-title">{t('managePageviews')}</h2>
+          <div className="manage-chart">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+                <CartesianGrid vertical={false} stroke="var(--border)" />
+                <XAxis
+                  dataKey="date"
+                  tick={{ fontSize: 11, fill: 'var(--ink-muted)' }}
+                  tickFormatter={(value: string) => value.slice(5)}
+                  axisLine={{ stroke: 'var(--border)' }}
+                  tickLine={false}
+                />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--ink-muted)' }} axisLine={false} tickLine={false} />
+                <Tooltip
+                  content={<ChartTooltip />}
+                  isAnimationActive={false}
+                  allowEscapeViewBox={{ x: true, y: true }}
+                  wrapperStyle={{ outline: 'none', zIndex: 4 }}
+                />
+                <Bar dataKey="pageviews" name={t('managePageviews')} fill="var(--border-strong)" isAnimationActive={false} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
         </section>
       ) : null}
-      <div className="grid gap-4 md:grid-cols-2">
-        <MetricList title={String(t('manageReferrers'))} metrics={report.referrers ?? []} />
-        <MetricList title={String(t('manageCountries'))} metrics={report.countries ?? []} />
-        <MetricList title={String(t('manageDevices'))} metrics={report.devices ?? []} />
-        <MetricList title={String(t('manageBrowsers'))} metrics={report.browsers ?? []} />
-        <MetricList title={String(t('manageOs'))} metrics={report.os ?? []} />
+      <div className="manage-metrics">
+        <MetricList title={t('manageReferrers')} metrics={report.referrers ?? []} />
+        <MetricList title={t('manageCountries')} metrics={report.countries ?? []} />
+        <MetricList title={t('manageDevices')} metrics={report.devices ?? []} />
+        <MetricList title={t('manageBrowsers')} metrics={report.browsers ?? []} />
+        <MetricList title={t('manageOs')} metrics={report.os ?? []} />
       </div>
     </div>
   )
@@ -163,12 +166,22 @@ export function OverviewTab({
   showProvider,
   providerLabel,
   labels,
+  days,
+  loading,
+  onDays,
+  onRefresh,
+  onExport,
 }: {
   data: DashboardData
   report: VisitorReport | null
   showProvider: boolean
   providerLabel: string
   labels: Map<string, string>
+  days: StatsRange
+  loading: boolean
+  onDays: (range: StatsRange) => void
+  onRefresh: () => void
+  onExport: () => void
 }) {
   const { t } = useManageCopy()
   const linkClicks = report?.linkClicks ?? {}
@@ -182,31 +195,62 @@ export function OverviewTab({
   const previousClicks = sumRecord(data.previousPeriodTotals)
   const today = data.daily[data.daily.length - 1]
   const todayClicks = sumRecord(today?.clicks)
+  const firstDate = data.daily[0]?.date
+  const lastDate = data.daily[data.daily.length - 1]?.date
+  const rangeLabel =
+    firstDate && lastDate ? `${firstDate} – ${lastDate}` : `${days}`
 
   return (
-    <div className="space-y-8">
-      <p className="text-sm text-slate-500 dark:text-slate-400">
-        {String(t('manageTimezone'))}: {data.timezone}
-      </p>
-      <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label={String(t('managePeriodClicks'))} value={periodClicks.toLocaleString()} current={periodClicks} previous={previousClicks} />
-        <StatCard label={String(t('manageToday'))} value={todayClicks.toLocaleString()} />
-        <StatCard label={String(t('manageLinksTracked'))} value={String(data.configuredIds.length)} />
+    <div>
+      <div className="manage-section-head">
+        <div>
+          <h2 className="manage-heading">{t('manageTabOverview')}</h2>
+          <p className="manage-subhead">
+            {t('manageTimezone')}: {data.timezone} · {rangeLabel}
+          </p>
+        </div>
+        <div className="manage-head-actions">
+          <div className="manage-range" role="group" aria-label={t('manageRange')}>
+            {RANGES.map((range) => (
+              <button
+                key={range}
+                type="button"
+                className="manage-range-btn"
+                onClick={() => onDays(range)}
+                aria-pressed={days === range}
+              >
+                {range}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="manage-btn" onClick={onRefresh} disabled={loading}>
+            {loading ? t('manageRefreshing') : t('manageRefresh')}
+          </button>
+          <button type="button" className="manage-btn" onClick={onExport}>
+            {t('manageExportCsv')}
+          </button>
+        </div>
+      </div>
+
+      <div className="manage-kpi">
+        <Kpi label={t('managePeriodClicks')} value={periodClicks.toLocaleString()} current={periodClicks} previous={previousClicks} />
+        <Kpi label={t('manageToday')} value={todayClicks.toLocaleString()} />
+        <Kpi label={t('manageLinksTracked')} value={String(data.configuredIds.length)} />
+        {report?.configured && !report.unavailable ? <VisitorKpis report={report} /> : null}
       </div>
       {data.removed.length > 0 ? (
-        <p className="text-sm text-slate-500 dark:text-slate-400">{String(t('manageRemovedHint', { count: data.removed.length }))}</p>
+        <p className="manage-note">{t('manageRemovedHint', { count: data.removed.length })}</p>
       ) : null}
-      {report?.configured && !report.unavailable ? <VisitorCards report={report} /> : null}
-      {report?.configured && report.unavailable ? <p className="text-sm text-slate-500">{String(t('manageUnavailable'))}</p> : null}
+      {report?.configured && report.unavailable ? <p className="manage-note">{t('manageUnavailable')}</p> : null}
       <LinkHeatmap links={heatmapLinks} daily={data.daily} showProvider={showProvider} providerLabel={providerLabel} />
       {data.removed.length > 0 ? (
-        <section className="rounded-2xl border border-dashed border-slate-300 p-4 dark:border-slate-700">
-          <h2 className="text-xs font-semibold tracking-[0.18em] text-slate-500 uppercase">{String(t('manageRemoved'))}</h2>
-          <ul className="mt-3 space-y-1 text-sm text-slate-600 dark:text-slate-300">
+        <section className="manage-block">
+          <h2 className="manage-block-title">{t('manageRemoved')}</h2>
+          <ul className="manage-removed">
             {data.removed.map((link) => (
-              <li key={link.id} className="flex justify-between gap-3">
-                <span>{link.id}</span>
-                <span className="font-mono tabular-nums">{link.period.toLocaleString()}</span>
+              <li key={link.id}>
+                <span className="manage-mono">{link.id}</span>
+                <span className="manage-mono">{link.period.toLocaleString()}</span>
               </li>
             ))}
           </ul>

@@ -14,9 +14,9 @@ import { LanguagesTab } from './tabs/LanguagesTab'
 import { LinksTab } from './tabs/LinksTab'
 import { OverviewTab } from './tabs/OverviewTab'
 import { SiteTab } from './tabs/SiteTab'
+import { ThemeToggle } from './ThemeToggle'
 import { useSiteDraft } from './useSiteDraft'
 
-const RANGES: StatsRange[] = [7, 30, 90]
 const TABS = ['overview', 'site', 'languages', 'links', 'analytics', 'data'] as const
 type ManageTab = (typeof TABS)[number]
 
@@ -58,7 +58,7 @@ export function Dashboard({ token, logout }: { token: string; logout: () => void
     if (next === tab) return
     const contentDirty = draft.dirty
     const providerDirty = tab === 'analytics' && analyticsDirty.current
-    if ((contentDirty || providerDirty) && !window.confirm(String(t('manageUnsaved')))) return
+    if ((contentDirty || providerDirty) && !window.confirm(t('manageUnsaved'))) return
     analyticsDirty.current = false
     const params = new URLSearchParams(searchParams)
     if (next === 'overview') params.delete('tab')
@@ -86,29 +86,27 @@ export function Dashboard({ token, logout }: { token: string; logout: () => void
 
   if (loading && !data) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="size-8 animate-spin rounded-full border-4 border-slate-300 border-t-slate-600 dark:border-slate-700 dark:border-t-slate-300" />
-      </div>
+      <main className="manage-page">
+        <p className="manage-loading">{t('manageLoading')}</p>
+      </main>
     )
   }
 
   if (error || !data) {
     return (
-      <div className="flex min-h-screen items-center justify-center px-4">
-        <div className="space-y-4 text-center">
-          <p className="text-sm font-medium text-red-500">{String(t('manageNetwork'))}</p>
-          <button type="button" onClick={logout} className="text-sm text-slate-500 underline">
-            {String(t('manageSignOut'))}
-          </button>
-        </div>
-      </div>
+      <main className="manage-error">
+        <p>{t('manageNetwork')}</p>
+        <button type="button" className="manage-btn" onClick={logout}>
+          {t('manageSignOut')}
+        </button>
+      </main>
     )
   }
 
   const clicks = data
   const showProvider = Boolean(report?.configured && !report.unavailable && report.linkClicks)
   const linkClicks = report?.linkClicks ?? {}
-  const providerLabel = provider ? providerName(provider, (key) => String(t(key))) : ''
+  const providerLabel = provider ? providerName(provider, (key) => t(key)) : ''
 
   function exportCsv() {
     const csv = buildClickCsv(
@@ -155,68 +153,42 @@ export function Dashboard({ token, logout }: { token: string; logout: () => void
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
-      <header className="border-b border-slate-200/60 bg-white/80 backdrop-blur-lg dark:border-slate-800/60 dark:bg-slate-950/80">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 p-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <a href="/" className="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">
-              {String(t('manageBack'))}
+    <div className="manage-page">
+      <header className="manage-topbar">
+        <div className="manage-topbar-row">
+          <div className="manage-brand">
+            <a className="manage-domain" href="/">
+              {t('manageBack')}
             </a>
-            <h1 className="font-display text-xl font-bold tracking-tight text-slate-950 dark:text-white">
-              {String(t('manageTitle'))}
-            </h1>
+            <h1 className="manage-title">{t('manageTitle')}</h1>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-xl border border-slate-200 p-0.5 dark:border-slate-700">
+          <div className="manage-topbar-actions">
+            <div className="manage-langs" role="group" aria-label={t('manageKeyLanguage')}>
               {MANAGE_LANGUAGES.map((item) => (
                 <button
                   key={item.code}
                   type="button"
+                  className="manage-lang-btn"
                   onClick={() => setLanguage(item.code)}
-                  className={`rounded-lg px-2 py-1 text-xs font-semibold ${
-                    language === item.code
-                      ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
-                      : 'text-slate-500'
-                  }`}
                   aria-pressed={language === item.code}
                 >
                   {item.shortLabel}
                 </button>
               ))}
             </div>
-            <div className="flex rounded-xl border border-slate-200 p-0.5 dark:border-slate-700" role="group" aria-label={String(t('manageRange'))}>
-              {RANGES.map((range) => (
-                <button
-                  key={range}
-                  type="button"
-                  onClick={() => setDays(range)}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
-                    days === range ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'text-slate-500'
-                  }`}
-                  aria-pressed={days === range}
-                >
-                  {range}
-                </button>
-              ))}
-            </div>
-            <button type="button" onClick={exportCsv} className="rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 dark:border-slate-700 dark:text-slate-300">
-              {String(t('manageExportCsv'))}
-            </button>
-            <button type="button" onClick={() => void refetch()} disabled={loading} className="rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300">
-              {loading ? String(t('manageRefreshing')) : String(t('manageRefresh'))}
-            </button>
-            <button type="button" onClick={logout} className="rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 dark:border-slate-700 dark:text-slate-300">
-              {String(t('manageSignOut'))}
+            <ThemeToggle />
+            <button type="button" className="manage-btn" onClick={logout}>
+              {t('manageSignOut')}
             </button>
           </div>
         </div>
       </header>
 
-      <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+      <nav className="manage-tabs-wrap" aria-label={t('manageTabs')}>
         <div
           role="tablist"
-          aria-label={String(t('manageTabs'))}
-          className="flex gap-1 overflow-x-auto"
+          aria-label={t('manageTabs')}
+          className="manage-tabs"
           onKeyDown={onTabKey}
         >
           {TABS.map((id) => (
@@ -225,24 +197,33 @@ export function Dashboard({ token, logout }: { token: string; logout: () => void
               id={`manage-tab-${id}`}
               type="button"
               role="tab"
+              className="manage-tab"
               aria-selected={tab === id}
               aria-controls={`manage-panel-${id}`}
               tabIndex={tab === id ? 0 : -1}
               onClick={() => selectTab(id)}
-              className={`min-h-11 shrink-0 rounded-xl px-3 py-2 text-sm font-medium whitespace-nowrap ${
-                tab === id
-                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
-                  : 'text-slate-600 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-slate-800'
-              }`}
             >
-              {String(t(TAB_LABEL[id]))}
+              {t(TAB_LABEL[id])}
             </button>
           ))}
         </div>
+      </nav>
 
+      <main className="manage-main">
         <div role="tabpanel" id={`manage-panel-${tab}`} aria-labelledby={`manage-tab-${tab}`}>
           {tab === 'overview' ? (
-            <OverviewTab data={data} report={report} showProvider={showProvider} providerLabel={providerLabel} labels={labels} />
+            <OverviewTab
+              data={data}
+              report={report}
+              showProvider={showProvider}
+              providerLabel={providerLabel}
+              labels={labels}
+              days={days}
+              loading={loading}
+              onDays={setDays}
+              onRefresh={() => void refetch()}
+              onExport={exportCsv}
+            />
           ) : null}
           {tab === 'site' ? <SiteTab draft={draft} /> : null}
           {tab === 'languages' ? <LanguagesTab draft={draft} /> : null}
@@ -268,7 +249,7 @@ export function Dashboard({ token, logout }: { token: string; logout: () => void
           ) : null}
           {tab === 'data' ? <DataTab draft={draft} /> : null}
         </div>
-      </div>
+      </main>
     </div>
   )
 }

@@ -5,6 +5,8 @@ import type { IconRecord } from '../../../icons/catalog'
 
 type Catalog = typeof import('../../../icons/catalog')
 
+const EXIT_MS = 120
+
 export function IconPicker({
   url,
   iconSlug,
@@ -21,7 +23,9 @@ export function IconPicker({
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [catalog, setCatalog] = useState<Catalog | null>(null)
   const [open, setOpen] = useState(false)
+  const [closing, setClosing] = useState(false)
   const [query, setQuery] = useState('')
+  const closeTimer = useRef<number | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -32,6 +36,7 @@ export function IconPicker({
       .catch(() => undefined)
     return () => {
       cancelled = true
+      if (closeTimer.current != null) window.clearTimeout(closeTimer.current)
     }
   }, [])
 
@@ -44,67 +49,85 @@ export function IconPicker({
     }
   }, [open])
 
+  function closeDialog() {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) {
+      setOpen(false)
+      setClosing(false)
+      return
+    }
+    setClosing(true)
+    closeTimer.current = window.setTimeout(() => {
+      setOpen(false)
+      setClosing(false)
+    }, EXIT_MS)
+  }
+
   const manual = iconSlug.trim().length > 0
   const slug = catalog ? (manual ? catalog.canonicalSlug(iconSlug) : catalog.resolveIconSlug(url)) : null
   const path = (slug ? catalog?.iconBySlug(slug)?.path : undefined) ?? iconPath
   const results = catalog ? catalog.searchIcons(query) : []
 
   return (
-    <div className="flex items-center gap-2">
-      <SocialIcon path={path} />
-      <span className="text-xs text-slate-500">{manual ? String(t('manageIconManual')) : String(t('manageIconAuto'))}</span>
+    <div className="manage-icon-row">
+      <span className="manage-icon-preview">
+        <SocialIcon path={path} />
+      </span>
+      <span className="manage-hint">{manual ? t('manageIconManual') : t('manageIconAuto')}</span>
       <button
         type="button"
-        className="text-sm text-slate-600 underline dark:text-slate-300"
+        className="manage-btn"
         onClick={() => {
           setQuery('')
+          setClosing(false)
           setOpen(true)
         }}
       >
-        {String(t('manageIconSearch'))}
+        {t('manageIconSearch')}
       </button>
       {manual ? (
-        <button type="button" className="text-sm text-slate-500 underline" onClick={() => onChange('')}>
-          {String(t('manageIconReset'))}
+        <button type="button" className="manage-btn-ghost" onClick={() => onChange('')}>
+          {t('manageIconReset')}
         </button>
       ) : null}
       {open ? (
         <dialog
           ref={dialogRef}
           aria-labelledby={dialogId}
-          className="w-full max-w-md rounded-2xl bg-white p-4 shadow-xl backdrop:bg-slate-950/40 dark:bg-slate-900"
+          className="manage-dialog"
+          data-closing={closing ? 'true' : undefined}
           onCancel={(event) => {
             event.preventDefault()
-            setOpen(false)
+            closeDialog()
           }}
         >
-          <h3 id={dialogId} className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-            {String(t('manageIconSearch'))}
+          <h3 id={dialogId} className="manage-dialog-title">
+            {t('manageIconSearch')}
           </h3>
           <input
             autoFocus
-            aria-label={String(t('manageIconSearch'))}
-            className="mt-3 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+            aria-label={t('manageIconSearch')}
+            className="manage-field"
             value={query}
-            placeholder={String(t('manageIconSearch'))}
+            placeholder={t('manageIconSearch')}
             onChange={(event) => setQuery(event.target.value)}
           />
-          <div className="mt-3 max-h-80 space-y-1 overflow-y-auto" role="listbox" aria-labelledby={dialogId}>
+          <div className="manage-dialog-list" role="listbox" aria-labelledby={dialogId}>
             {results.map((icon: IconRecord) => (
               <button
                 key={icon.slug}
                 type="button"
                 role="option"
                 aria-selected={icon.slug === iconSlug}
-                className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="manage-dialog-option"
                 onClick={() => {
                   onChange(icon.slug)
-                  setOpen(false)
+                  closeDialog()
                 }}
               >
                 <SocialIcon path={icon.path} />
                 <span>{icon.title}</span>
-                <span className="text-xs text-slate-400">{icon.slug}</span>
+                <span className="manage-mono manage-hint">{icon.slug}</span>
               </button>
             ))}
           </div>

@@ -130,7 +130,7 @@ test('shows a Languages tab save on the homepage', async ({ page }) => {
   })
 
   await page.goto('/manage?lng=en')
-  await page.getByLabel('Password').fill('correct')
+  await page.getByLabel('Password', { exact: true }).fill('correct')
   await page.getByRole('button', { name: 'Sign in' }).click()
   await page.getByRole('tab', { name: 'Languages' }).click()
   await page.getByLabel('Heading').fill('Saved heading')
@@ -139,7 +139,7 @@ test('shows a Languages tab save on the homepage', async ({ page }) => {
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Saved', { exact: true })).toBeVisible()
 
-  await page.getByRole('link', { name: '← Back' }).click()
+  await page.getByRole('link', { name: 'link.w1999.me' }).click()
   await expect(page.locator('#profile-title')).toHaveText('Saved heading')
   await expect(page).toHaveTitle('Saved title')
   await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'Saved intro')
@@ -161,7 +161,7 @@ test('adds a language and shows its homepage text', async ({ page }) => {
   })
 
   await page.goto('/manage?lng=en')
-  await page.getByLabel('Password').fill('correct')
+  await page.getByLabel('Password', { exact: true }).fill('correct')
   await page.getByRole('button', { name: 'Sign in' }).click()
   await page.getByRole('tab', { name: 'Languages' }).click()
   await page.getByLabel('Locale code').fill('fr')
@@ -228,7 +228,7 @@ test('updates an already open homepage when /manage saves', async ({ browser }) 
   await expect(home.locator('#profile-title')).toHaveText("Hi, I'm Wang")
 
   await manage.goto('/manage?lng=en')
-  await manage.getByLabel('Password').fill('correct')
+  await manage.getByLabel('Password', { exact: true }).fill('correct')
   await manage.getByRole('button', { name: 'Sign in' }).click()
   await manage.getByRole('tab', { name: 'Languages' }).click()
   await manage.getByLabel('Heading').fill('Live heading')
@@ -302,7 +302,7 @@ test('when purge fails, the homepage refetches and shows the saved order', async
   await expect(home.locator('#social-links > li')).toHaveText([/GitHub/, /Bluesky/, /X/, /Line/, /Telegram/, /LinkedIn/])
 
   await manage.goto('/manage?lng=en')
-  await manage.getByLabel('Password').fill('correct')
+  await manage.getByLabel('Password', { exact: true }).fill('correct')
   await manage.getByRole('button', { name: 'Sign in' }).click()
   await manage.getByRole('tab', { name: 'Links' }).click()
   await manage.getByRole('button', { name: 'Save' }).click()

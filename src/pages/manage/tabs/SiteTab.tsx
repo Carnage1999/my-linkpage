@@ -8,58 +8,64 @@ export function SiteTab({ draft }: { draft: SiteDraft }) {
   const preview = safeAvatarUrl(draft.avatarUrl.trim() ? draft.avatarUrl : draft.avatarPath)
 
   return (
-    <section className="space-y-4 rounded-2xl border border-slate-200/60 bg-white p-4 dark:border-slate-800/60 dark:bg-slate-900/80">
-      <h2 className="text-xs font-semibold tracking-[0.18em] text-slate-500 uppercase">{String(t('manageTabSite'))}</h2>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label className="text-sm text-slate-600 dark:text-slate-300">
-            {String(t('manageName'))}
-            <input className={fieldClass} value={draft.name} onChange={(event) => draft.patch({ name: event.target.value })} />
-          </label>
-          <p className="mt-1 text-xs text-slate-500">{String(t('manageDisplayNameHint'))}</p>
-        </div>
-        <label className="text-sm text-slate-600 dark:text-slate-300">
-          {String(t('manageDomain'))}
-          <input className={fieldClass} value={draft.domain} onChange={(event) => draft.patch({ domain: event.target.value })} />
-        </label>
-        <label className="text-sm text-slate-600 dark:text-slate-300">
-          {String(t('manageHandle'))}
-          <input className={fieldClass} value={draft.handle} onChange={(event) => draft.patch({ handle: event.target.value })} />
-        </label>
+    <section>
+      <div className="manage-section-head">
+        <h2 className="manage-heading">{t('manageTabSite')}</h2>
       </div>
-      <div className="space-y-2">
-        <p className="text-sm text-slate-600 dark:text-slate-300">{String(t('manageAvatar'))}</p>
-        <div className="flex flex-wrap items-end gap-3">
-          <img src={preview} alt="" className="size-16 rounded-full object-cover" />
-          <div className="flex flex-wrap gap-2">
-            {publicImages.map((path) => (
-              <label key={path} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
-                <input
-                  type="radio"
-                  name="avatar"
-                  aria-label={path}
-                  checked={!draft.avatarUrl && draft.avatarPath === path}
-                  onChange={() => draft.patch({ avatarPath: path, avatarUrl: '' })}
-                />
-                <img src={path} alt="" className="size-8 rounded-full object-cover" />
-              </label>
-            ))}
+      <div className="manage-panel manage-panel-pad">
+        <div className="manage-form-grid">
+          <div>
+            <label className="manage-label">
+              {t('manageName')}
+              <input className={fieldClass} value={draft.name} onChange={(event) => draft.patch({ name: event.target.value })} />
+            </label>
+            <p className="manage-hint">{t('manageDisplayNameHint')}</p>
           </div>
+          <label className="manage-label">
+            {t('manageDomain')}
+            <input className={fieldClass} value={draft.domain} onChange={(event) => draft.patch({ domain: event.target.value })} />
+          </label>
+          <label className="manage-label">
+            {t('manageHandle')}
+            <input className={fieldClass} value={draft.handle} onChange={(event) => draft.patch({ handle: event.target.value })} />
+          </label>
         </div>
-        <label className="block text-sm text-slate-600 dark:text-slate-300">
-          {String(t('manageAvatarCustom'))}
-          <input
-            className={fieldClass}
-            value={draft.avatarUrl}
-            placeholder="https://"
-            onChange={(event) => draft.patch({ avatarUrl: event.target.value })}
-          />
-        </label>
+        <div className="manage-block">
+          <p className="manage-label">{t('manageAvatar')}</p>
+          <div className="manage-avatar-row">
+            <img src={preview} alt="" className="manage-avatar-preview" width={64} height={64} />
+            <div className="manage-avatar-row">
+              {publicImages.map((path) => (
+                <label key={path} className="manage-avatar-choice">
+                  <input
+                    type="radio"
+                    name="avatar"
+                    aria-label={path}
+                    checked={!draft.avatarUrl && draft.avatarPath === path}
+                    onChange={() => draft.patch({ avatarPath: path, avatarUrl: '' })}
+                  />
+                  <img src={path} alt="" />
+                </label>
+              ))}
+            </div>
+          </div>
+          <label className="manage-label">
+            {t('manageAvatarCustom')}
+            <input
+              className={`${fieldClass} manage-mono`}
+              value={draft.avatarUrl}
+              placeholder="https://"
+              onChange={(event) => draft.patch({ avatarUrl: event.target.value })}
+            />
+          </label>
+        </div>
       </div>
-      {draft.status ? <p className="text-sm text-slate-500">{draft.status}</p> : null}
-      <button type="button" disabled={draft.saving || !draft.ready} onClick={() => draft.save()} className="rounded-xl bg-slate-900 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-slate-900">
-        {draft.saving ? String(t('manageSaving')) : String(t('manageSave'))}
-      </button>
+      <div className="manage-savebar">
+        <p className="manage-status">{draft.status}</p>
+        <button type="button" className="manage-btn-primary" disabled={draft.saving || !draft.ready} onClick={() => draft.save()}>
+          {draft.saving ? t('manageSaving') : t('manageSave')}
+        </button>
+      </div>
     </section>
   )
 }

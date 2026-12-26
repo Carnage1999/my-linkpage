@@ -4,6 +4,10 @@ import type { AuthError } from '../../hooks/useStats'
 import { useStatsAuth } from '../../hooks/useStats'
 import { useSiteConfig } from '../../hooks/useSiteConfig'
 import { Dashboard } from './Dashboard'
+import { ManageEyeIcon, ManageEyeOffIcon } from './icons'
+import { ThemeToggle } from './ThemeToggle'
+import { useManageTheme } from './useManageTheme'
+import './manage.css'
 
 function useNoIndex(title: string) {
   useEffect(() => {
@@ -20,12 +24,23 @@ function useNoIndex(title: string) {
   }, [title])
 }
 
-function useThemeSync() {
-  useEffect(() => {
-    const saved = localStorage.getItem('theme')
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-    document.documentElement.classList.toggle('dark', saved === 'dark' || (!saved && prefersDark))
-  }, [])
+function authMessage(error: AuthError, t: ReturnType<typeof useManageCopy>['t']): string | null {
+  switch (error) {
+    case 'bad-password':
+      return t('manageBadPassword')
+    case 'rate-limited':
+      return t('manageRateLimited')
+    case 'disabled':
+      return t('manageDisabled')
+    case 'network':
+      return t('manageNetwork')
+    case null:
+      return null
+    default: {
+      const exhaustive: never = error
+      return exhaustive
+    }
+  }
 }
 
 function LoginForm({
@@ -39,73 +54,76 @@ function LoginForm({
 }) {
   const { t } = useManageCopy()
   const [password, setPassword] = useState('')
-  const message =
-    error === 'bad-password'
-      ? t('manageBadPassword')
-      : error === 'rate-limited'
-        ? t('manageRateLimited')
-        : error === 'disabled'
-          ? t('manageDisabled')
-          : error === 'network'
-            ? t('manageNetwork')
-            : null
+  const [visible, setVisible] = useState(false)
+  const message = authMessage(error, t)
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-sm space-y-6 rounded-2xl border border-slate-200 bg-white p-8 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-        <div className="space-y-2 text-center">
-          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
-            {String(t('manageTitle'))}
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">{String(t('manageSubtitle'))}</p>
-        </div>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault()
-            onLogin(password)
-          }}
-          className="space-y-4"
-        >
-          <div>
-            <label htmlFor="manage-password" className="block text-sm font-medium text-slate-700 dark:text-slate-300">
-              {String(t('managePassword'))}
-            </label>
-            <input
-              id="manage-password"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              className="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 shadow-xs focus:border-amber-400 focus:ring-2 focus:ring-amber-400/30 focus:outline-hidden dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:border-cyan-400 dark:focus:ring-cyan-400/30"
-            />
-          </div>
-          {message ? <p className="text-sm font-medium text-red-500">{String(message)}</p> : null}
-          <button
-            type="submit"
-            disabled={loading || !password}
-            className="w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
+    <div className="manage-login">
+      <header className="manage-login-bar">
+        <a className="manage-domain" href="/">
+          {t('manageBack')}
+        </a>
+        <ThemeToggle />
+      </header>
+      <main className="manage-login-main">
+        <div className="manage-login-card">
+          <h1 className="manage-login-title">{t('manageTitle')}</h1>
+          <p className="manage-login-lead">{t('manageSubtitle')}</p>
+          <form
+            className="manage-login-form"
+            onSubmit={(event) => {
+              event.preventDefault()
+              onLogin(password)
+            }}
           >
-            {loading ? String(t('manageSigningIn')) : String(t('manageSignIn'))}
-          </button>
-        </form>
-      </div>
+            <div>
+              <label className="manage-label" htmlFor="manage-password">
+                {t('managePassword')}
+              </label>
+              <div className="manage-password">
+                <input
+                  id="manage-password"
+                  className="manage-field"
+                  type={visible ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                />
+                <button
+                  type="button"
+                  className="manage-password-toggle"
+                  aria-label={visible ? t('manageHidePassword') : t('manageShowPassword')}
+                  aria-pressed={visible}
+                  onClick={() => setVisible((current) => !current)}
+                >
+                  {visible ? <ManageEyeOffIcon /> : <ManageEyeIcon />}
+                </button>
+              </div>
+            </div>
+            {message ? <p className="manage-danger">{message}</p> : null}
+            <button type="submit" className="manage-btn-primary manage-submit" disabled={loading || !password}>
+              {loading ? t('manageSigningIn') : t('manageSignIn')}
+            </button>
+          </form>
+        </div>
+      </main>
     </div>
   )
 }
 
 export function ManagePage() {
   const { t } = useManageCopy()
-  useNoIndex(String(t('manageTitle')))
-  useThemeSync()
+  useNoIndex(t('manageTitle'))
+  useManageTheme()
   const { loading: configLoading } = useSiteConfig()
   const { token, checking, loading, error, login, logout, isAuthenticated } = useStatsAuth()
 
   if (configLoading || checking) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="size-8 animate-spin rounded-full border-4 border-slate-300 border-t-slate-600 dark:border-slate-700 dark:border-t-slate-300" />
-      </div>
+      <main className="manage-page">
+        <p className="manage-loading">{t('manageLoading')}</p>
+      </main>
     )
   }
 

@@ -9,6 +9,9 @@
     -apple-system, BlinkMacSystemFont, sans-serif;
   --font-display:
     'IBM Plex Serif', 'Noto Serif CJK TC', 'Songti TC', Georgia, serif;
+  --font-mono:
+    'IBM Plex Mono', 'Noto Sans CJK TC', ui-monospace, SFMono-Regular, Menlo,
+    Consolas, monospace;
 }
 
 /*
@@ -45,12 +48,16 @@
     --bg-control-hover: #efefeb;
     --border: #e4e4de;
     --border-strong: #cbcbc2;
+    --border-control: #85857c;
     --ink-primary: #141413;
     --ink-secondary: #52524c;
     --ink-muted: #6a6a62;
     --accent: #9a3412;
     --accent-soft: #f9efea;
     --accent-border: #e5c2b3;
+    --on-accent: #ffffff;
+    --danger: #9f1239;
+    --focus-ring: #9a3412;
   }
 
   html.dark {
@@ -63,12 +70,16 @@
     --bg-control-hover: #242420;
     --border: #2a2a26;
     --border-strong: #3e3e38;
+    --border-control: #75756c;
     --ink-primary: #f3f3ef;
     --ink-secondary: #a8a89e;
     --ink-muted: #8f8f85;
     --accent: #e07a52;
     --accent-soft: #2b1d17;
     --accent-border: #5c3526;
+    --on-accent: #111110;
+    --danger: #f2b8b5;
+    --focus-ring: #e07a52;
   }
 
   html {
@@ -107,12 +118,21 @@
     @apply isolate min-h-screen;
   }
 
+  .route-fallback {
+    display: flex;
+    min-height: 100vh;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-page);
+    color: var(--ink-secondary);
+  }
+
   * {
     writing-mode: horizontal-tb;
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }
 

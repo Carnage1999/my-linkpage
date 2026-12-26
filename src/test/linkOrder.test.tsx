@@ -81,10 +81,10 @@ beforeEach(() => {
 it('sends a reorder made while the icon catalog is still loading', async () => {
   const user = userEvent.setup()
   render(<Editor />)
-  await user.click(screen.getAllByRole('button', { name: 'down' })[0])
-  await expect(screen.getAllByLabelText('id')[0]).toHaveValue('bluesky')
+  await user.click(screen.getAllByRole('button', { name: 'Move down' })[0])
+  await expect(screen.getAllByLabelText('Id')[0]).toHaveValue('bluesky')
   await user.click(screen.getByRole('button', { name: 'Save' }))
-  await user.click(screen.getAllByRole('button', { name: 'down' })[1])
+  await user.click(screen.getAllByRole('button', { name: 'Move down' })[1])
   catalogGate.release()
   await screen.findByText('Saved', { exact: true })
 
