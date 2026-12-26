@@ -153,23 +153,29 @@ describe('api sentry wrapper', () => {
 
   it('passes an AbortSignal to Edge fetch and ignores send timeouts', async () => {
     process.env.SENTRY_DSN = 'https://public@o0.ingest.us.sentry.io/1'
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (_url: string, init?: RequestInit) => {
-        expect(init?.signal).toBeInstanceOf(AbortSignal)
+    const timeoutSpy = vi.spyOn(AbortSignal, 'timeout')
+    const fetchMock = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>(
+      async () => {
         throw new DOMException('The operation was aborted.', 'TimeoutError')
-      })
+      }
     )
-    const { withSentry, resetApiSentryForTests } =
-      await import('../../api/_sentry')
-    resetApiSentryForTests()
-    const handler = vi.fn(async () => {
-      throw new Error('edge timeout boom')
-    })
-    await expect(
-      withSentry(handler)(new Request('https://link.example/api/stats/data'))
-    ).rejects.toThrow('edge timeout boom')
-    expect(fetch).toHaveBeenCalled()
+    vi.stubGlobal('fetch', fetchMock)
+    try {
+      const { withSentry, resetApiSentryForTests } =
+        await import('../../api/_sentry')
+      resetApiSentryForTests()
+      const handler = vi.fn(async () => {
+        throw new Error('edge timeout boom')
+      })
+      await expect(
+        withSentry(handler)(new Request('https://link.example/api/stats/data'))
+      ).rejects.toThrow('edge timeout boom')
+      expect(timeoutSpy).toHaveBeenCalledWith(2000)
+      expect(fetchMock).toHaveBeenCalled()
+      expect(fetchMock.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal)
+    } finally {
+      timeoutSpy.mockRestore()
+    }
   })
 
   it('does not flush Node Sentry on HTTP 200 and does flush on 500', async () => {

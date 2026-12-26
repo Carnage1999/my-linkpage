@@ -114,6 +114,28 @@ describe('stats handlers', () => {
     expect(command[1][0]).toBe('EXPIRE')
   })
 
+  it('returns 503 when STATS_SECRET is missing or shorter than 32 characters', async () => {
+    delete process.env.STATS_SECRET
+    const missing = await handleAuth(
+      new Request('http://localhost/api/stats/auth', {
+        method: 'POST',
+        body: JSON.stringify({ password: 'secret' }),
+      }),
+    )
+    expect(missing.status).toBe(503)
+    expect(await missing.json()).toEqual({ error: 'Stats secret is not configured' })
+
+    process.env.STATS_SECRET = 'too-short-to-sign'
+    const short = await handleAuth(
+      new Request('http://localhost/api/stats/auth', {
+        method: 'POST',
+        body: JSON.stringify({ password: 'secret' }),
+      }),
+    )
+    expect(short.status).toBe(503)
+    expect(await short.json()).toEqual({ error: 'Stats secret is not configured' })
+  })
+
   it('rejects a wrong password and accepts the right one', async () => {
     const denied = await handleAuth(
       new Request('http://localhost/api/stats/auth', {

@@ -30,6 +30,10 @@ export function isStatsEnabled(): boolean {
   return !!getPassword()
 }
 
+export function isStatsSecretConfigured(): boolean {
+  return Boolean(getSigningKey())
+}
+
 async function hmacSha256(key: string, data: string): Promise<string> {
   const cryptoKey = await crypto.subtle.importKey(
     'raw',

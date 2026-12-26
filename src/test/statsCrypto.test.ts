@@ -102,4 +102,29 @@ describe('stats crypto', () => {
     expect(missing).not.toContain(payload)
     expect(missing).not.toContain(PRIMARY)
   })
+
+  it('logs invalid_payload for malformed ciphertext and decrypt_failed for a wrong key or tampered tag', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    process.env.STATS_SECRET = PRIMARY
+    await expect(decryptJson('not-a-valid-payload')).resolves.toBeNull()
+    await expect(decryptJson('aaaa.bbbb')).resolves.toBeNull()
+    const malformed = error.mock.calls.map((call) => call.map(String).join(' ')).join('\n')
+    expect(malformed).toContain('"reason":"invalid_payload"')
+    expect(malformed).not.toContain('"reason":"decrypt_failed"')
+    expect(malformed).not.toContain(PRIMARY)
+
+    error.mockClear()
+    const payload = await encryptJson({ umamiPassword: 'plain-secret-value' })
+    process.env.STATS_SECRET = 'another-primary-stats-secret-32ch'
+    await expect(decryptJson(payload)).resolves.toBeNull()
+    const [iv, cipher] = payload.split('.')
+    process.env.STATS_SECRET = PRIMARY
+    await expect(decryptJson(`${iv}.${cipher?.slice(0, -2)}aa`)).resolves.toBeNull()
+    const failed = error.mock.calls.map((call) => call.map(String).join(' ')).join('\n')
+    expect(failed).toContain('"reason":"decrypt_failed"')
+    expect(failed).not.toContain('"reason":"invalid_payload"')
+    expect(failed).not.toContain(PRIMARY)
+    expect(failed).not.toContain('plain-secret-value')
+    expect(failed).not.toContain(payload)
+  })
 })

@@ -42,6 +42,17 @@ function logDecryptFailure(reason: 'missing_secret' | 'invalid_payload' | 'decry
   console.error(JSON.stringify({ scope: 'stats-crypto', event: 'decrypt_failed', reason }))
 }
 
+class InvalidPayloadError extends Error {
+  constructor() {
+    super('invalid_payload')
+    this.name = 'InvalidPayloadError'
+  }
+}
+
+function isInvalidPayload(error: unknown): boolean {
+  return error instanceof InvalidPayloadError
+}
+
 async function deriveKey(material: string): Promise<CryptoKey> {
   const base = await crypto.subtle.importKey('raw', encoder.encode(material), 'HKDF', false, ['deriveKey'])
   return crypto.subtle.deriveKey(
@@ -71,13 +82,23 @@ async function encryptWith(material: string, value: unknown, aad: string): Promi
 }
 
 async function decryptWith<T>(material: string, payload: string, aad: string): Promise<T> {
-  const [ivPart, cipherPart] = payload.split('.')
-  if (!ivPart || !cipherPart || payload.split('.').length !== 2) {
-    throw new Error('invalid_payload')
+  const parts = payload.split('.')
+  const [ivPart, cipherPart] = parts
+  if (!ivPart || !cipherPart || parts.length !== 2) {
+    throw new InvalidPayloadError()
+  }
+  let iv: Uint8Array
+  let cipher: Uint8Array
+  try {
+    iv = b64ToBytes(ivPart)
+    cipher = b64ToBytes(cipherPart)
+  } catch {
+    throw new InvalidPayloadError()
+  }
+  if (iv.length !== 12 || cipher.length < 16) {
+    throw new InvalidPayloadError()
   }
   const key = await deriveKey(material)
-  const iv = b64ToBytes(ivPart)
-  const cipher = b64ToBytes(cipherPart)
   const clear = await crypto.subtle.decrypt(
     { name: 'AES-GCM', iv: asArrayBuffer(iv), additionalData: encoder.encode(aad) },
     key,
@@ -100,13 +121,17 @@ export async function decryptJson<T>(payload: string, aad: string = STATS_SETTIN
   }
   try {
     return await decryptWith<T>(primary, payload, aad)
-  } catch {
+  } catch (error) {
+    if (isInvalidPayload(error)) {
+      logDecryptFailure('invalid_payload')
+      return null
+    }
     const previous = previousSecretKeyMaterial()
     if (previous && previous !== primary) {
       try {
         return await decryptWith<T>(previous, payload, aad)
-      } catch {
-        logDecryptFailure('decrypt_failed')
+      } catch (previousError) {
+        logDecryptFailure(isInvalidPayload(previousError) ? 'invalid_payload' : 'decrypt_failed')
         return null
       }
     }

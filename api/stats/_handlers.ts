@@ -16,7 +16,7 @@ import { previewWritesBlocked } from './_keys'
 import { acceptLinkId } from './_links'
 import { runtimeLinkIds } from './_site-store'
 import { resolveTimeZone } from './_settings'
-import { createToken, isStatsEnabled, verifyPassword } from './_token'
+import { createToken, isStatsEnabled, isStatsSecretConfigured, verifyPassword } from './_token'
 import {
   bumpAuthLimit,
   hashClientIp,
@@ -63,6 +63,7 @@ export async function handleAuth(request: Request): Promise<Response> {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204 })
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
   if (!isStatsEnabled()) return json({ error: 'Stats not enabled' }, 501)
+  if (!isStatsSecretConfigured()) return json({ error: 'Stats secret is not configured' }, 503, 'private, no-store')
   if (previewWritesBlocked()) return json({ error: 'Preview writes require REDIS_KEY_PREFIX' }, 503, 'private, no-store')
 
   if (isRedisConfigured()) {

@@ -121,20 +121,29 @@ describe('sentry CSP', () => {
     }
   })
 
-  it('covers /manage, /manage/, and /manage/* on Vercel and nginx', () => {
+  it('covers /manage, /manage/, and /manage/* on Vercel, nginx, Amplify, and Apache', () => {
     const vercel = JSON.parse(readFileSync('vercel.json', 'utf8')) as {
       headers: Array<{ source: string }>
     }
     const nginx = readFileSync('nginx.conf', 'utf8')
+    const customHttp = readFileSync('customHttp.yml', 'utf8')
+    const htaccess = readFileSync('public/.htaccess', 'utf8')
     expect(vercel.headers.map((rule) => rule.source)).toContain('/manage(.*)')
     expect(nginx).toContain('location ~ ^/manage(/|$)')
+    expect(customHttp).toContain("pattern: '/manage'")
+    expect(customHttp).toContain("pattern: '/manage/'")
+    expect(customHttp).toContain("pattern: '/manage/*'")
+    expect(htaccess).toContain('SetEnvIf Request_URI "^/manage(/|$)" manage_page')
 
     const vercelManage = /^\/manage(.*)$/
     const nginxManage = /^\/manage(\/|$)/
+    const apacheManage = /^\/manage(\/|$)/
     for (const path of managePaths) {
       expect(vercelManage.test(path)).toBe(true)
       expect(nginxManage.test(path)).toBe(true)
+      expect(apacheManage.test(path)).toBe(true)
     }
     expect(nginxManage.test('/management')).toBe(false)
+    expect(apacheManage.test('/management')).toBe(false)
   })
 })
