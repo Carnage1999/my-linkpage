@@ -26,8 +26,11 @@ export function AnalyticsTab({
   const { t } = useManageCopy()
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap gap-2" role="group" aria-label={String(t('manageProvider'))}>
+    <div>
+      <div className="manage-section-head">
+        <h2 className="manage-heading">{t('manageTabAnalytics')}</h2>
+      </div>
+      <div className="manage-providers" role="group" aria-label={t('manageProvider')}>
         {PROVIDER_ORDER.map((id) => {
           const status = settings?.providers.find((item) => item.id === id)
           const enabled = Boolean(status?.configured)
@@ -35,27 +38,23 @@ export function AnalyticsTab({
             <button
               key={id}
               type="button"
+              className="manage-provider"
               disabled={!enabled}
               title={enabled ? undefined : status?.missing.join(', ')}
               onClick={() => onChoose(id)}
-              className={`rounded-xl border px-3 py-1.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40 ${
-                provider === id
-                  ? 'border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-900'
-                  : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'
-              }`}
               aria-pressed={provider === id}
             >
-              {providerName(id, (key) => String(t(key)))}
+              {providerName(id, (key) => t(key))}
             </button>
           )
         })}
       </div>
       {settings?.providers.some((item) => !item.configured) ? (
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          {String(t('manageMissing'))}:{' '}
+        <p className="manage-note">
+          {t('manageMissing')}:{' '}
           {settings.providers
             .filter((item) => !item.configured)
-            .map((item) => `${providerName(item.id, (key) => String(t(key)))} (${item.missing.join(', ')})`)
+            .map((item) => `${providerName(item.id, (key) => t(key))} (${item.missing.join(', ')})`)
             .join(' · ')}
         </p>
       ) : null}

@@ -12,7 +12,7 @@ const SAVED_IDS = ['github', 'x', 'telegram', 'bluesky', 'line', 'linkedin']
 const putOrders: string[][] = []
 
 async function expectIds(page: Page, ids: string[]) {
-  const inputs = page.getByLabel('id')
+  const inputs = page.getByLabel('Id')
   await expect(inputs).toHaveCount(ids.length)
   for (let index = 0; index < ids.length; index += 1) {
     await expect(inputs.nth(index)).toHaveValue(ids[index])
@@ -80,7 +80,7 @@ async function installApi(context: BrowserContext) {
 
 async function signIn(page: Page) {
   await page.goto('/manage?lng=en')
-  await page.getByLabel('Password').fill('persist-secret')
+  await page.getByLabel('Password', { exact: true }).fill('persist-secret')
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(
     page.getByRole('tab', { name: 'Overview', selected: true })
@@ -151,9 +151,9 @@ test.describe('site persistence', () => {
       await page.getByLabel('Heading').fill(language.title)
       page.once('dialog', (dialog) => dialog.accept())
       await page.getByRole('tab', { name: 'Links' }).click()
-      await expect(page.getByLabel('id').first()).toHaveValue('x')
-      await page.getByRole('button', { name: 'down' }).first().click()
-      await expect(page.getByLabel('id').first()).toHaveValue('github')
+      await expect(page.getByLabel('Id').first()).toHaveValue('x')
+      await page.getByRole('button', { name: 'Move down' }).first().click()
+      await expect(page.getByLabel('Id').first()).toHaveValue('github')
       await expect(page.getByRole('button', { name: 'Save' })).toBeEnabled()
       await page.getByRole('button', { name: 'Save' }).click()
       await expect(
@@ -173,13 +173,13 @@ test.describe('site persistence', () => {
     test.setTimeout(90_000)
     await signIn(page)
     await page.getByRole('tab', { name: 'Links' }).click()
-    await expect(page.getByLabel('id').first()).toHaveValue('x')
-    await page.getByRole('button', { name: 'down' }).nth(0).click()
-    await expect(page.getByLabel('id').nth(0)).toHaveValue('github')
-    await expect(page.getByLabel('id').nth(1)).toHaveValue('x')
-    await page.getByRole('button', { name: 'down' }).nth(1).click()
-    await expect(page.getByLabel('id').nth(2)).toHaveValue('x')
-    await page.getByRole('button', { name: 'up' }).last().click()
+    await expect(page.getByLabel('Id').first()).toHaveValue('x')
+    await page.getByRole('button', { name: 'Move down' }).nth(0).click()
+    await expect(page.getByLabel('Id').nth(0)).toHaveValue('github')
+    await expect(page.getByLabel('Id').nth(1)).toHaveValue('x')
+    await page.getByRole('button', { name: 'Move down' }).nth(1).click()
+    await expect(page.getByLabel('Id').nth(2)).toHaveValue('x')
+    await page.getByRole('button', { name: 'Move up' }).last().click()
     const ids = ['github', 'telegram', 'x', 'bluesky', 'linkedin', 'line']
     await expectIds(page, ids)
     await page.getByRole('button', { name: 'Save' }).click()
@@ -340,8 +340,8 @@ test.describe('site persistence', () => {
     await page.getByLabel('Introduction').fill('自己紹介です')
     page.once('dialog', (dialog) => dialog.accept())
     await page.getByRole('tab', { name: 'Links' }).click()
-    await expect(page.getByLabel('id').first()).toHaveValue('x')
-    await page.getByRole('button', { name: 'down' }).first().click()
+    await expect(page.getByLabel('Id').first()).toHaveValue('x')
+    await page.getByRole('button', { name: 'Move down' }).first().click()
     await expect(page.getByRole('button', { name: 'Save' })).toBeEnabled()
     await page.getByRole('button', { name: 'Save' }).click()
     await expect(
@@ -425,6 +425,6 @@ async function expectPersisted(
     await expect(manage.getByLabel('Introduction')).toHaveValue(language.intro)
   manage.once('dialog', (dialog) => dialog.accept())
   await manage.getByRole('tab', { name: 'Links' }).click()
-  await expect(manage.getByLabel('id').first()).toHaveValue('github')
+  await expect(manage.getByLabel('Id').first()).toHaveValue('github')
   await again.close()
 }

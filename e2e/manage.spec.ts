@@ -114,22 +114,22 @@ test.beforeEach(async ({ page }) => {
 test('shows the login form only at /manage', async ({ page }) => {
   await page.goto('/manage')
   await expect(page.getByRole('heading', { name: 'Admin' })).toBeVisible()
-  await expect(page.getByLabel('Password')).toBeVisible()
+  await expect(page.getByLabel('Password', { exact: true })).toBeVisible()
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow')
 
   await page.goto('/stats')
-  await expect(page.getByLabel('Password')).toHaveCount(0)
+  await expect(page.getByLabel('Password', { exact: true })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Admin' })).toHaveCount(0)
 })
 
 test('logs in with the mocked API and shows Redis beside Umami', async ({ page }) => {
   await installApi(page)
   await page.goto('/manage')
-  await page.getByLabel('Password').fill('wrong')
+  await page.getByLabel('Password', { exact: true }).fill('wrong')
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByText('That password is incorrect.')).toBeVisible()
 
-  await page.getByLabel('Password').fill('correct')
+  await page.getByLabel('Password', { exact: true }).fill('correct')
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByText('Clicks this period')).toBeVisible()
   await expect(page.getByText('Redis counts clicks that reach this server')).toBeVisible()
@@ -144,7 +144,7 @@ test('logs in with the mocked API and shows Redis beside Umami', async ({ page }
 test('opens each section from the tab bar and keeps unsaved edits', async ({ page }) => {
   await installApi(page)
   await page.goto('/manage')
-  await page.getByLabel('Password').fill('correct')
+  await page.getByLabel('Password', { exact: true }).fill('correct')
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByRole('tab', { name: 'Overview', selected: true })).toBeVisible()
   await expect(page.getByText('Clicks this period')).toBeVisible()
@@ -161,7 +161,7 @@ test('opens each section from the tab bar and keeps unsaved edits', async ({ pag
   page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('tab', { name: 'Links' }).click()
   await expect(page).toHaveURL(/tab=links/)
-  await expect(page.getByLabel('url').first()).toBeVisible()
+  await expect(page.getByLabel('URL').first()).toBeVisible()
 
   page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('tab', { name: 'Languages' }).click()
@@ -210,8 +210,103 @@ test('renders the dashboard without page or console errors', async ({ page }) =>
 test('returns to the login form when the session is rejected', async ({ page }) => {
   await installApi(page, 401)
   await page.goto('/manage')
-  await page.getByLabel('Password').fill('correct')
+  await page.getByLabel('Password', { exact: true }).fill('correct')
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByLabel('Password')).toBeVisible()
+  await expect(page.getByLabel('Password', { exact: true })).toBeVisible()
   await expect(page.getByText('Clicks this period')).toHaveCount(0)
+})
+
+test('toggles password visibility without changing the field value', async ({ page }) => {
+  await page.goto('/manage')
+  const password = page.getByLabel('Password', { exact: true })
+  await password.fill('visible-secret')
+  await expect(password).toHaveAttribute('type', 'password')
+  await page.getByRole('button', { name: 'Show password' }).click()
+  await expect(password).toHaveAttribute('type', 'text')
+  await expect(password).toHaveValue('visible-secret')
+  await page.getByRole('button', { name: 'Hide password' }).click()
+  await expect(password).toHaveAttribute('type', 'password')
+  await expect(password).toHaveValue('visible-secret')
+})
+
+test('theme toggle writes localStorage.theme and keeps the login form', async ({ page }) => {
+  await page.goto('/manage')
+  await expect(page.getByLabel('Password', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Dark mode' }).click()
+  await expect(page.locator('html')).toHaveClass(/dark/)
+  expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('dark')
+  await expect(page.getByLabel('Password', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Light mode' }).click()
+  expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('light')
+})
+
+test('login and dashboard controls meet the 44px touch target', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/manage')
+  for (const name of ['Show password', 'Dark mode', 'Sign in']) {
+    const box = await page.getByRole('button', { name }).boundingBox()
+    expect(Math.round(box?.height ?? 0)).toBeGreaterThanOrEqual(44)
+    expect(Math.round(box?.width ?? 0)).toBeGreaterThanOrEqual(44)
+  }
+  await installApi(page)
+  await page.getByLabel('Password', { exact: true }).fill('correct')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByRole('tab', { name: 'Overview', selected: true })).toBeVisible()
+  for (const name of ['EN', 'РУ', '國', 'Sign out', 'Refresh', 'Export CSV']) {
+    const box = await page.getByRole('button', { name }).boundingBox()
+    expect(Math.round(box?.height ?? 0)).toBeGreaterThanOrEqual(44)
+  }
+  await page.getByRole('tab', { name: 'Links' }).click()
+  const up = await page.getByRole('button', { name: 'Move up' }).first().boundingBox()
+  expect(Math.round(up?.width ?? 0)).toBeGreaterThanOrEqual(44)
+  expect(Math.round(up?.height ?? 0)).toBeGreaterThanOrEqual(44)
+})
+
+test('asks for inline confirmation before deleting a link', async ({ page }) => {
+  await installApi(page)
+  await page.goto('/manage')
+  await page.getByLabel('Password', { exact: true }).fill('correct')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByRole('tab', { name: 'Links' }).click()
+  await expect(page.getByLabel('Id').first()).toBeVisible()
+  const firstId = await page.getByLabel('Id').first().inputValue()
+  await page.getByRole('button', { name: 'Delete' }).first().click()
+  await expect(page.getByText('Delete this link?')).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByLabel('Id').first()).toHaveValue(firstId)
+  await page.getByRole('button', { name: 'Delete' }).first().click()
+  await page.getByRole('button', { name: 'Confirm delete' }).click()
+  await expect(page.getByLabel('Id').first()).not.toHaveValue(firstId)
+})
+
+test('shows the dashboard in Russian and Traditional Chinese', async ({ page }) => {
+  await installApi(page)
+  await page.goto('/manage')
+  await page.getByLabel('Password', { exact: true }).fill('correct')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByRole('heading', { name: 'Admin' })).toBeVisible()
+  await page.getByRole('button', { name: 'РУ' }).click()
+  await expect(page.getByRole('heading', { name: 'Админка' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'Обзор' })).toBeVisible()
+  await page.getByRole('button', { name: '國' }).click()
+  await expect(page.getByRole('heading', { name: '管理' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: '總覽' })).toBeVisible()
+})
+
+test('reduced motion keeps manage color transitions and drops press scale', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/manage')
+  const submit = page.getByRole('button', { name: 'Sign in' })
+  await expect(submit).toBeVisible()
+  const motion = await submit.evaluate((element) => {
+    const style = getComputedStyle(element)
+    return { transform: style.transitionProperty, duration: style.transitionDuration }
+  })
+  expect(motion.transform).not.toContain('transform')
+  await submit.hover()
+  await page.mouse.down()
+  const pressed = await submit.evaluate((element) => getComputedStyle(element).transform)
+  expect(pressed === 'none' || pressed === 'matrix(1, 0, 0, 1, 0, 0)').toBe(true)
+  await page.mouse.up()
 })
