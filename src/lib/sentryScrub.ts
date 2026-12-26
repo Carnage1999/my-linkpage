@@ -70,9 +70,14 @@ function redactUrlQuery(value: string, secrets: readonly string[]): string {
     try {
       const url = new URL(raw)
       let changed = false
-      for (const key of [...url.searchParams.keys()]) {
+      for (const key of url.searchParams.keys()) {
         if (!SENSITIVE_KEY.test(key)) continue
         url.searchParams.set(key, FILTERED)
+        changed = true
+      }
+      const redactedHash = redactHashFragment(url.hash, secrets)
+      if (redactedHash !== url.hash) {
+        url.hash = redactedHash
         changed = true
       }
       return changed ? url.toString() : raw
@@ -87,7 +92,7 @@ function redactQueryString(query: string, secrets: readonly string[]): string {
     query.startsWith('?') ? query.slice(1) : query
   )
   let changed = false
-  for (const key of [...params.keys()]) {
+  for (const key of params.keys()) {
     const current = params.get(key) ?? ''
     if (SENSITIVE_KEY.test(key)) {
       params.set(key, FILTERED)
@@ -101,6 +106,19 @@ function redactQueryString(query: string, secrets: readonly string[]): string {
     }
   }
   return changed ? params.toString() : redactString(query, secrets)
+}
+
+function redactHashFragment(hash: string, secrets: readonly string[]): string {
+  if (!hash || hash === '#') return hash
+  const fragment = hash.startsWith('#') ? hash.slice(1) : hash
+  const queryAt = fragment.indexOf('?')
+  if (queryAt >= 0) {
+    const path = fragment.slice(0, queryAt)
+    const query = fragment.slice(queryAt + 1)
+    return `#${path}?${redactQueryString(query, secrets)}`
+  }
+  if (fragment.includes('=')) return `#${redactQueryString(fragment, secrets)}`
+  return `#${redactString(fragment, secrets)}`
 }
 
 export function scrubValue(
@@ -174,6 +192,17 @@ function scrubQuery(query: unknown, secrets: readonly string[]): unknown {
   return query
 }
 
+function scrubStacktrace(stacktrace: unknown, secrets: readonly string[]): unknown {
+  if (!isPlainObject(stacktrace) || !Array.isArray(stacktrace.frames)) return stacktrace
+  return {
+    ...stacktrace,
+    frames: stacktrace.frames.map((frame) => {
+      if (!isPlainObject(frame) || !('vars' in frame)) return frame
+      return { ...frame, vars: scrubValue(frame.vars, secrets) }
+    }),
+  }
+}
+
 function scrubRequest(
   request: Record<string, unknown>,
   secrets: readonly string[]
@@ -205,6 +234,9 @@ export function scrubEvent<T>(event: T, secrets: readonly string[] = []): T {
             typeof entry.value === 'string'
               ? redactString(entry.value, secrets)
               : entry.value,
+          ...('stacktrace' in entry
+            ? { stacktrace: scrubStacktrace(entry.stacktrace, secrets) }
+            : {}),
         }
       }),
     }

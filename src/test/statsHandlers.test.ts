@@ -22,6 +22,7 @@ beforeEach(() => {
   __resetResponseCache()
   __resetSiteCache()
   process.env.STATS_PASSWORD = 'secret'
+  process.env.STATS_SECRET = 'stats-handlers-secret-value-32ch'
   process.env.STATS_TIMEZONE = 'Asia/Taipei'
   process.env.UPSTASH_REDIS_REST_URL = 'https://redis.example'
   process.env.UPSTASH_REDIS_REST_TOKEN = 'token'
@@ -51,6 +52,7 @@ beforeEach(() => {
 
 afterEach(() => {
   delete process.env.STATS_PASSWORD
+  delete process.env.STATS_SECRET
   delete process.env.STATS_TIMEZONE
   delete process.env.UPSTASH_REDIS_REST_URL
   delete process.env.UPSTASH_REDIS_REST_TOKEN
@@ -114,6 +116,28 @@ describe('stats handlers', () => {
     const command = calls[0]?.body as string[][]
     expect(command[0][0]).toBe('INCR')
     expect(command[1][0]).toBe('EXPIRE')
+  })
+
+  it('returns 503 when STATS_SECRET is missing or shorter than 32 characters', async () => {
+    delete process.env.STATS_SECRET
+    const missing = await handleAuth(
+      new Request('http://localhost/api/stats/auth', {
+        method: 'POST',
+        body: JSON.stringify({ password: 'secret' }),
+      }),
+    )
+    expect(missing.status).toBe(503)
+    expect(await missing.json()).toEqual({ error: 'Stats secret is not configured' })
+
+    process.env.STATS_SECRET = 'too-short-to-sign'
+    const short = await handleAuth(
+      new Request('http://localhost/api/stats/auth', {
+        method: 'POST',
+        body: JSON.stringify({ password: 'secret' }),
+      }),
+    )
+    expect(short.status).toBe(503)
+    expect(await short.json()).toEqual({ error: 'Stats secret is not configured' })
   })
 
   it('rejects a wrong password and accepts the right one', async () => {

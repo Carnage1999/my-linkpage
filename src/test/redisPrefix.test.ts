@@ -33,6 +33,7 @@ describe('redis key prefix', () => {
     delete process.env.REDIS_KEY_PREFIX
     delete process.env.VERCEL_ENV
     delete process.env.STATS_PASSWORD
+    delete process.env.STATS_SECRET
     __resetSiteCache()
     __resetScriptCache()
     __resetSettingsCache()
@@ -65,6 +66,7 @@ describe('redis key prefix', () => {
     process.env.REDIS_KEY_PREFIX = 'preview:'
     process.env.VERCEL_ENV = 'preview'
     process.env.STATS_PASSWORD = 'persist-secret'
+    process.env.STATS_SECRET = 'redis-prefix-stats-secret-32chars'
     const redis = installMemoryRedis()
     const seed = siteDocument as { version?: number }
     const stored = JSON.stringify({ ...seed, version: 31 })
@@ -106,6 +108,7 @@ describe('redis key prefix', () => {
   it('returns 503 and writes nothing when preview has no prefix', async () => {
     process.env.VERCEL_ENV = 'preview'
     process.env.STATS_PASSWORD = 'persist-secret'
+    process.env.STATS_SECRET = 'redis-prefix-stats-secret-32chars'
     const redis = installMemoryRedis()
     redis.store.set('site:config', '{"version":31}')
     const token = await createToken()

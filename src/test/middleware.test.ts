@@ -21,6 +21,7 @@ function rewrittenTo(response: Response, path: string) {
 describe('site config middleware cache key', () => {
   afterEach(() => {
     delete process.env.STATS_PASSWORD
+    delete process.env.STATS_SECRET
   })
 
   it('lets a single 1-13 digit fresh through without a rewrite', async () => {
@@ -37,6 +38,7 @@ describe('site config middleware cache key', () => {
 
   it('keeps a sole v token and rewrites a v query without one', async () => {
     process.env.STATS_PASSWORD = 'persist-secret'
+    process.env.STATS_SECRET = 'middleware-stats-secret-value-32ch'
     const token = await createToken()
     passed(await middleware(request('/api/site-config?v=99', { headers: { Authorization: `Bearer ${token}` } })))
     rewrittenTo(await middleware(request('/api/site-config?v=99')), '/api/site-config')

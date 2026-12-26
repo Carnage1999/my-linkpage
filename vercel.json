@@ -40,7 +40,7 @@
       ]
     },
     {
-      "source": "/manage",
+      "source": "/manage(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",

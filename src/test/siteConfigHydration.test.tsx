@@ -114,7 +114,7 @@ describe('site config hydration', () => {
         jsonResponse({
           ...siteDocument,
           site: ['not-an-object'],
-          i18n: { languages: [null, { label: 'English' }] },
+          i18n: { languages: [{ label: 'English' }, null] },
         })
       )
     )

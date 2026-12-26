@@ -15,7 +15,10 @@ function dsn(): string {
 export async function initApiSentry(): Promise<boolean> {
   if (!dsn()) return false
   if (initialized) return true
-  Sentry.init(sentryInitOptions() as Parameters<typeof Sentry.init>[0])
+  Sentry.init({
+    ...(sentryInitOptions() as Parameters<typeof Sentry.init>[0]),
+    tracesSampleRate: 0,
+  })
   initialized = true
   return true
 }
@@ -46,8 +49,6 @@ export function withSentry(
       const response = await handler(request)
       if (enabled && response.status === 500) {
         await captureApiException(new Error('HTTP 500'), request)
-      } else if (enabled) {
-        await Sentry.flush(FLUSH_MS)
       }
       return response
     } catch (error) {

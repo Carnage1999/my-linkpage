@@ -9,6 +9,7 @@ import {
 const SECRET_ENV_NAMES = [
   'STATS_PASSWORD',
   'STATS_SECRET',
+  'STATS_SECRET_PREVIOUS',
   'UPSTASH_REDIS_REST_TOKEN',
   'UMAMI_API_KEY',
   'UMAMI_PASSWORD',
@@ -18,8 +19,6 @@ const SECRET_ENV_NAMES = [
 ] as const
 
 type Handler = (request: Request) => Response | Promise<Response>
-
-const pending: Promise<unknown>[] = []
 
 function dsn(): string {
   return process.env.SENTRY_DSN?.trim() ?? ''
@@ -119,19 +118,18 @@ async function sendEnvelope(error: unknown, request: Request): Promise<void> {
     runtimeSecrets()
   )
   const envelope = `${JSON.stringify({ event_id: event.event_id, dsn: sentryDsn })}\n${JSON.stringify({ type: 'event' })}\n${JSON.stringify(event)}\n`
-  const send = fetch(target.url, {
+  await fetch(target.url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/x-sentry-envelope',
       'X-Sentry-Auth': `Sentry sentry_version=7, sentry_key=${target.publicKey}, sentry_client=my-linkpage/1.0`,
     },
     body: envelope,
+    signal: AbortSignal.timeout(2000),
   }).then(
     () => undefined,
     () => undefined
   )
-  pending.push(send)
-  await send
 }
 
 export async function captureApiException(
@@ -140,11 +138,6 @@ export async function captureApiException(
 ): Promise<void> {
   if (!(await initApiSentry())) return
   await sendEnvelope(error, request)
-}
-
-async function flushApiSentry(): Promise<void> {
-  if (pending.length === 0) return
-  await Promise.all(pending.splice(0, pending.length))
 }
 
 export function withSentry(
@@ -156,8 +149,6 @@ export function withSentry(
       const response = await handler(request)
       if (enabled && response.status === 500) {
         await captureApiException(new Error('HTTP 500'), request)
-      } else if (enabled) {
-        await flushApiSentry()
       }
       return response
     } catch (error) {
@@ -167,6 +158,4 @@ export function withSentry(
   }
 }
 
-export function resetApiSentryForTests(): void {
-  pending.length = 0
-}
+export function resetApiSentryForTests(): void {}

@@ -7,6 +7,7 @@ import { installMemoryRedis } from './memoryRedis'
 
 afterEach(() => {
   delete process.env.STATS_PASSWORD
+  delete process.env.STATS_SECRET
   delete process.env.UPSTASH_REDIS_REST_URL
   delete process.env.UPSTASH_REDIS_REST_TOKEN
   __resetSiteCache()
@@ -30,6 +31,7 @@ describe('rate-limited HTTP responses', () => {
 
   it('returns 429 no-store from the site-config write route', async () => {
     process.env.STATS_PASSWORD = 'secret'
+    process.env.STATS_SECRET = 'rate-limit-stats-secret-value-32c'
     installMemoryRedis()
     const token = await createToken()
     const response = await untilLimited(() =>
@@ -47,6 +49,7 @@ describe('rate-limited HTTP responses', () => {
 
   it('returns 429 no-store from the settings write route', async () => {
     process.env.STATS_PASSWORD = 'secret'
+    process.env.STATS_SECRET = 'rate-limit-stats-secret-value-32c'
     installMemoryRedis()
     const token = await createToken()
     const response = await untilLimited(() =>

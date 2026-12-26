@@ -88,6 +88,7 @@ describe('site config save', () => {
 
   beforeEach(async () => {
     process.env.STATS_PASSWORD = 'persist-secret'
+    process.env.STATS_SECRET = 'site-save-stats-secret-value-32ch'
     redis = installMemoryRedis()
     __resetSiteCache()
     __resetScriptCache()
@@ -98,6 +99,7 @@ describe('site config save', () => {
   afterEach(() => {
     redis.restore()
     delete process.env.STATS_PASSWORD
+    delete process.env.STATS_SECRET
     __resetSiteCache()
     __resetScriptCache()
     __resetSettingsCache()
@@ -179,7 +181,7 @@ describe('site config save', () => {
       const { secrets: cipher, ...publicSettings } = raw.settings
       expect(normalizeSettings(publicSettings)).toEqual(normalizeSettings(SETTINGS))
       expect(normalizeSettings(normalizeSettings(publicSettings))).toEqual(normalizeSettings(publicSettings))
-      expect(await decryptJson('persist-secret', String(cipher))).toEqual({
+      expect(await decryptJson(String(cipher))).toEqual({
         goatcounterApiKey: `key-${language.code}`,
       })
       expect(redis.store.get(SETTINGS_KEY)).toBe(settingsDocument)
@@ -192,7 +194,7 @@ describe('site config save', () => {
       expect(publicAgain).toEqual(normalizeConfig(expected, 27))
       expect(scriptsAgain).toEqual(scripts)
       const storedAgain = JSON.parse(String(redis.store.get('site:config'))) as { settings: { secrets?: string } }
-      expect(await decryptJson('persist-secret', String(storedAgain.settings.secrets))).toEqual({
+      expect(await decryptJson(String(storedAgain.settings.secrets))).toEqual({
         goatcounterApiKey: `key-${language.code}`,
       })
     })

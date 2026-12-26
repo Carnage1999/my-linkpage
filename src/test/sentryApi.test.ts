@@ -81,6 +81,34 @@ describe('api sentry wrapper', () => {
     expect(String(initArg.body)).not.toContain('secret')
   })
 
+  it('redacts runtime secrets that appear in an Edge exception message', async () => {
+    process.env.SENTRY_DSN = 'https://public@o0.ingest.us.sentry.io/1'
+    process.env.STATS_PASSWORD = 'runtime-stats-password'
+    process.env.STATS_SECRET = 'runtime-stats-secret-value-32chars'
+    process.env.STATS_SECRET_PREVIOUS = 'runtime-previous-secret-32chars'
+    const { withSentry, resetApiSentryForTests } =
+      await import('../../api/_sentry')
+    resetApiSentryForTests()
+    const handler = vi.fn(async () => {
+      throw new Error(
+        `boom ${process.env.STATS_PASSWORD} ${process.env.STATS_SECRET} ${process.env.STATS_SECRET_PREVIOUS}`
+      )
+    })
+    await expect(
+      withSentry(handler)(new Request('https://link.example/api/stats/data'))
+    ).rejects.toThrow(/boom/)
+    const [, initArg] = (fetch as unknown as ReturnType<typeof vi.fn>).mock
+      .calls[0] as [string, RequestInit]
+    const payload = String(initArg.body)
+    expect(payload).toContain('[Filtered]')
+    expect(payload).not.toContain('runtime-stats-password')
+    expect(payload).not.toContain('runtime-stats-secret-value-32chars')
+    expect(payload).not.toContain('runtime-previous-secret-32chars')
+    delete process.env.STATS_PASSWORD
+    delete process.env.STATS_SECRET
+    delete process.env.STATS_SECRET_PREVIOUS
+  })
+
   it('captures HTTP 500 responses without changing the body', async () => {
     process.env.SENTRY_DSN = 'https://public@o0.ingest.us.sentry.io/1'
     const { withSentry, resetApiSentryForTests } =
@@ -119,6 +147,52 @@ describe('api sentry wrapper', () => {
     expect(options.sendDefaultPii).toBe(false)
     expect(typeof options.beforeSend).toBe('function')
     expect(captureException).toHaveBeenCalled()
+    expect(flush).toHaveBeenCalledWith(2000)
+    expect(init.mock.calls[0]?.[0]).toMatchObject({ tracesSampleRate: 0 })
+  })
+
+  it('passes an AbortSignal to Edge fetch and ignores send timeouts', async () => {
+    process.env.SENTRY_DSN = 'https://public@o0.ingest.us.sentry.io/1'
+    const timeoutSpy = vi.spyOn(AbortSignal, 'timeout')
+    const fetchMock = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>(
+      async () => {
+        throw new DOMException('The operation was aborted.', 'TimeoutError')
+      }
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    try {
+      const { withSentry, resetApiSentryForTests } =
+        await import('../../api/_sentry')
+      resetApiSentryForTests()
+      const handler = vi.fn(async () => {
+        throw new Error('edge timeout boom')
+      })
+      await expect(
+        withSentry(handler)(new Request('https://link.example/api/stats/data'))
+      ).rejects.toThrow('edge timeout boom')
+      expect(timeoutSpy).toHaveBeenCalledWith(2000)
+      expect(fetchMock).toHaveBeenCalled()
+      expect(fetchMock.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal)
+    } finally {
+      timeoutSpy.mockRestore()
+    }
+  })
+
+  it('does not flush Node Sentry on HTTP 200 and does flush on 500', async () => {
+    process.env.SENTRY_DSN = 'https://public@o0.ingest.us.sentry.io/1'
+    const { withSentry, resetApiSentryForTests } =
+      await import('../../api/_sentryNode')
+    resetApiSentryForTests()
+    const ok = await withSentry(async () => new Response('ok', { status: 200 }))(
+      new Request('https://link.example/api/og')
+    )
+    expect(ok.status).toBe(200)
+    expect(flush).not.toHaveBeenCalled()
+
+    const failed = await withSentry(
+      async () => new Response('nope', { status: 500 })
+    )(new Request('https://link.example/api/og'))
+    expect(failed.status).toBe(500)
     expect(flush).toHaveBeenCalledWith(2000)
   })
 })

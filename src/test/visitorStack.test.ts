@@ -21,6 +21,7 @@ afterEach(() => {
   delete process.env.UPSTASH_REDIS_REST_URL
   delete process.env.UPSTASH_REDIS_REST_TOKEN
   delete process.env.STATS_PASSWORD
+  delete process.env.STATS_SECRET
   vi.unstubAllGlobals()
 })
 
@@ -67,10 +68,12 @@ describe('settings precedence and redaction', () => {
 
 describe('encryption', () => {
   it('round-trips a secret bag and fails after the key changes', async () => {
-    const payload = await encryptJson('password', { goatcounterApiKey: 'abc' })
+    process.env.STATS_SECRET = 'visitor-stack-stats-secret-32chars'
+    const payload = await encryptJson({ goatcounterApiKey: 'abc' })
     expect(payload).not.toContain('abc')
-    await expect(decryptJson('password', payload)).resolves.toEqual({ goatcounterApiKey: 'abc' })
-    await expect(decryptJson('other-password', payload)).resolves.toBeNull()
+    await expect(decryptJson(payload)).resolves.toEqual({ goatcounterApiKey: 'abc' })
+    process.env.STATS_SECRET = 'other-visitor-stats-secret-32chars'
+    await expect(decryptJson(payload)).resolves.toBeNull()
   })
 })
 

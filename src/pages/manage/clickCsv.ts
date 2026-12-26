@@ -13,9 +13,17 @@ export interface CsvDayRow {
   redisClicks: number
 }
 
+const FORMULA_TRIGGER = /^[=+\-@\t\r]/
+const FORMULA_AFTER_SPACE = /^\s+[=+\-@\t\r]/
+
+function neutralizeFormula(text: string): string {
+  if (FORMULA_TRIGGER.test(text) || FORMULA_AFTER_SPACE.test(text)) return `'${text}`
+  return text
+}
+
 function cell(value: string | number): string {
-  const text = String(value)
-  if (/[",\n]/.test(text)) return `"${text.replaceAll('"', '""')}"`
+  const text = neutralizeFormula(String(value))
+  if (/[",\n\r]/.test(text)) return `"${text.replaceAll('"', '""')}"`
   return text
 }
 

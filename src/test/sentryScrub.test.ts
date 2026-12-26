@@ -16,6 +16,7 @@ describe('sentry scrubbing', () => {
     delete process.env.GOATCOUNTER_API_KEY
     delete process.env.CLOUDFLARE_API_TOKEN
     delete process.env.SENTRY_AUTH_TOKEN
+    delete process.env.STATS_SECRET_PREVIOUS
   })
 
   it('redacts sensitive headers, cookies, query tokens, and nested extras without dropping the event', () => {
@@ -121,5 +122,55 @@ describe('sentry scrubbing', () => {
     expect(event.transaction).toBe('PUT /api/stats/settings')
     expect(event.extra.path).toBe('/api/stats/settings')
     expect(event.extra.tokenValue).toBe('[Filtered]')
+  })
+
+  it('scrubs stack frame locals and sensitive URL hash parameters', () => {
+    const event = beforeSend({
+      exception: {
+        values: [
+          {
+            type: 'Error',
+            value: 'save failed',
+            stacktrace: {
+              frames: [
+                {
+                  filename: 'api/stats/settings.ts',
+                  function: 'commitManagedConfig',
+                  vars: {
+                    password: 'frame-password',
+                    token: 'frame-token',
+                    nested: { api_key: 'frame-key', route: '/manage' },
+                    safe: 'keep-me',
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+      request: {
+        url: 'https://link.example/manage#access_token=hash-secret&tab=data',
+      },
+    })
+
+    const frame = event.exception.values[0]?.stacktrace.frames[0]
+    expect(frame.vars).toEqual({
+      password: '[Filtered]',
+      token: '[Filtered]',
+      nested: { api_key: '[Filtered]', route: '/manage' },
+      safe: 'keep-me',
+    })
+    expect(event.request.url).not.toContain('hash-secret')
+    expect(decodeURIComponent(event.request.url)).toContain('[Filtered]')
+    expect(event.request.url).toContain('tab=data')
+
+    const hashed = beforeSend({
+      message:
+        'redirect https://link.example/callback#token=abc123&password=hunter2&secret=shh&view=ok',
+    })
+    expect(hashed.message).not.toContain('abc123')
+    expect(hashed.message).not.toContain('hunter2')
+    expect(hashed.message).not.toContain('shh')
+    expect(hashed.message).toContain('view=ok')
   })
 })
