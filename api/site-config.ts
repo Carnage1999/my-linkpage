@@ -1,7 +1,7 @@
 /**
  * GET /api/site-config — public site content plus non-secret script ids.
  * PUT /api/site-config — authenticated replace.
- * POST /api/site-config — { action: "reset", confirm: true, baseVersion } writes the repo seed.
+ * POST /api/site-config — { action: "reset", confirm: true, baseVersion } writes the blank site.
  *
  * Stays on the Edge runtime. The full simple-icons package is over the 1 MB
  * Edge limit, so this function only stores the SVG path that /manage resolved

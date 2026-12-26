@@ -1,8 +1,9 @@
 /**
- * Site-wide configuration types and build-time fallbacks.
+ * Site-wide configuration types and generic defaults.
  *
- * The homepage renders this file immediately, then hydrates from /api/site-config.
- * Edit the live site at /manage. This file remains the seed when Redis is empty.
+ * The homepage reads /api/site-config, or a validated localStorage copy of that
+ * response. An empty Redis document bootstraps from BLANK_SITE_DOCUMENT.
+ * Edit the live site at /manage.
  */
 
 // ─── Analytics (privacy-friendly) ────────────────────────
@@ -42,7 +43,7 @@ export interface SiteMetadata {
   readonly twitterHandle?: string
 }
 
-// ─── Top-level config shape (matches public/siteConfig.json) ─
+// ─── Top-level config shape ───────────────────────────────
 
 export interface SiteConfig {
   readonly site?: SiteMetadata
@@ -53,13 +54,20 @@ export interface SiteConfig {
   readonly ogImagePath?: string
 }
 
-// ─── Fallback defaults (used while JSON is loading or on error) ─
+// ─── Generic defaults (cold load chrome, and an empty Redis document) ─
 
 export const DEFAULT_SITE: SiteMetadata = {
-  name: 'Han-che Wang',
-  domain: 'link.w1999.me',
+  name: 'Link Page',
+  domain: '',
 } as const
 
 export const DEFAULT_PROFILE = { avatar: '/avatar.jpg' } as const
 
 export const DEFAULT_SOCIALS: readonly SocialLinkEntry[] = []
+
+/** Empty Redis bootstrap. No personal links, handles, or stored order. */
+export const BLANK_SITE_DOCUMENT = {
+  site: { name: 'Link Page', domain: 'example.com' },
+  profile: DEFAULT_PROFILE,
+  socials: DEFAULT_SOCIALS,
+} as const

@@ -8,7 +8,7 @@
 
 ## 功能特色
 
-- **從 /manage 更新** — 個人資料、連結與分析設定存在 Redis。`public/siteConfig.json` 是 Redis 沒有資料時的種子。`index.html` 與建置的 OG 圖片要等下次部署才會變
+- **從 /manage 更新** — 個人資料、連結與分析設定存在 Redis。Redis 沒有資料時從通用空白結構開始。`index.html` 與建置的 OG 圖片要等下次部署才會變
 - **自動偵測圖示** — 用連結網址對完整的 [simple-icons](https://simpleicons.org) 圖示庫匹配。`/manage` 可以改選。首頁只存 SVG path，不會把整個圖示套件打進首頁。LinkedIn 是自訂圖示，因為 simple-icons 已移除它
 - **動態 OG 圖片** — Serverless 端點（`/api/og`）使用 Web Standard API 依請求即時產生 1200×630 社群預覽圖，始終反映最新設定
 - **多語系** — EN / RU / ZH-TW，自動偵測瀏覽器語言（簡體中文 → 正體中文）
@@ -78,7 +78,7 @@ pnpm preview    # 預覽正式建置結果
 
 ```text
 public/
-  siteConfig.json          ★ 編輯此檔即可更新連結、個人資料與分析工具
+  avatar.jpg               預設頭像，由本站提供
 src/
   siteConfig.ts            型別定義與建置時期預設值
   App.tsx                  主頁面 UI
@@ -92,7 +92,7 @@ src/
     ErrorBoundary.tsx      崩潰備援 UI
     SEO.tsx                Meta 標籤、OG 圖片、JSON-LD
   hooks/
-    useSiteConfig.ts       執行階段 JSON 設定載入器（擷取 siteConfig.json）
+    useSiteConfig.ts       載入 /api/site-config，並使用通過驗證的 localStorage 副本
     useAnalytics.ts        分析腳本載入器與事件追蹤
     useStats.ts            後台登入、Redis 與 Umami 報表、點擊紀錄
   pages/
@@ -131,7 +131,7 @@ scripts/
 
 ### 社群連結、個人資料與網站中繼資料
 
-線上內容在 `/manage` 修改。`public/siteConfig.json` 是 Redis 沒有資料時的種子，也是 `index.html` 與建置的 `og-image.png` 的來源，這兩者要等下次部署。React 頁面、它的 meta 與 `/api/og` 會立刻採用新設定。
+線上內容在 `/manage` 修改。Redis 沒有資料時從通用空白結構開始，沒有預設連結。`index.html` 與建置的 `og-image.png` 要等下次部署。React 頁面、它的 meta 與 `/api/og` 會立刻採用新設定。
 
 「網站」分頁的顯示名稱用在分享圖與作者 metadata。首頁句子（含標題與副標）在「語言」分頁按語言修改，並存在網站設定裡。缺的句子使用預設語言。後台自己的文字在 `src/manage/copy.ts`。由右至左的語言仍以由左至右顯示。
 
@@ -168,7 +168,7 @@ scripts/
 
 ### OG 圖片
 
-OG 圖片透過 `/api/og` **動態產生**，每次請求時讀取 `siteConfig.json`，無需手動重新產生。靜態備援圖片也會在 `pnpm build` 時產生。
+OG 圖片透過 `/api/og` **動態產生**，每次請求時讀取已儲存的網站設定，無需手動重新產生。靜態備援圖片也會在 `pnpm build` 時產生。
 
 ### 管理後台（選擇性啟用）
 

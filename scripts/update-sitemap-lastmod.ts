@@ -8,16 +8,13 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { DEFAULT_HOMEPAGE_I18N } from '../src/i18n/homepage'
 
 const ROOT = join(import.meta.dirname, '..')
 const sitemapPath = join(ROOT, 'public/sitemap.xml')
 
 const today = new Date().toISOString().slice(0, 10)
-
-interface SeedI18n {
-  site?: { domain?: string }
-  i18n?: { languages?: Array<{ code?: string }> }
-}
+const SITEMAP_DOMAIN = 'link.w1999.me'
 
 /** hreflang entries for the languages enabled in the seed. */
 export function sitemapAlternates(domain: string, codes: readonly string[]): string {
@@ -30,11 +27,8 @@ export function sitemapAlternates(domain: string, codes: readonly string[]): str
 
 function writeSitemap(): void {
   const xml = readFileSync(sitemapPath, 'utf-8')
-  const seed = JSON.parse(readFileSync(join(ROOT, 'public/siteConfig.json'), 'utf-8')) as SeedI18n
-  const domain = seed.site?.domain || 'link.w1999.me'
-  const codes = (seed.i18n?.languages ?? [])
-    .map((language) => language.code)
-    .filter((code): code is string => Boolean(code))
+  const domain = SITEMAP_DOMAIN
+  const codes = DEFAULT_HOMEPAGE_I18N.languages.map((language) => language.code)
   const alternates = sitemapAlternates(domain, codes)
   const withLanguages = xml.replace(/(?:\s*<xhtml:link rel="alternate"[\s\S]*?\/>)+/, `\n${alternates}`)
   const updated = withLanguages.replace(

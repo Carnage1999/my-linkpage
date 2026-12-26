@@ -1,8 +1,8 @@
-import { readFileSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page, type Request } from '@playwright/test'
 import { cookieHeader } from './requestCookies'
+import { siteDocument } from '../src/test/fixtures/siteDocument'
 
-const seed = JSON.parse(readFileSync('public/siteConfig.json', 'utf8')) as Record<string, unknown>
+const seed = siteDocument as Record<string, unknown>
 
 const DATA = {
   timezone: 'Asia/Taipei',

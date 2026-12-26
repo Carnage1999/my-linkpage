@@ -16,6 +16,7 @@ import { __resetSiteCache, compareAndSetManaged, seedSiteConfig } from '../../ap
 import { __resetScriptCache } from '../../api/stats/scripts'
 import { createToken } from '../../api/stats/_token'
 import { installMemoryRedis } from './memoryRedis'
+import { siteDocument } from './fixtures/siteDocument'
 
 function keysOf(command: string[]): string[] {
   const op = command[0] ?? ''
@@ -65,7 +66,7 @@ describe('redis key prefix', () => {
     process.env.VERCEL_ENV = 'preview'
     process.env.STATS_PASSWORD = 'persist-secret'
     const redis = installMemoryRedis()
-    const seed = JSON.parse(readFileSync('public/siteConfig.json', 'utf8')) as { version?: number }
+    const seed = siteDocument as { version?: number }
     const stored = JSON.stringify({ ...seed, version: 31 })
     redis.store.set('site:config', stored)
     redis.store.set(redisKey('site:config'), stored)

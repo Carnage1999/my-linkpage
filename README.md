@@ -8,7 +8,7 @@ A multilingual link-in-bio page built with React, Vite, TypeScript, and Tailwind
 
 ## Features
 
-- **Updates from /manage** — profile, links, and analytics are saved in Redis. `public/siteConfig.json` is the seed when Redis is empty. `index.html` and the built OG image change on the next deploy
+- **Updates from /manage** — profile, links, and analytics are saved in Redis. An empty Redis document starts from a generic blank site. `index.html` and the built OG image change on the next deploy
 - **Auto icon detection** — icons resolved from the link hostname against the full [simple-icons](https://simpleicons.org) set. `/manage` can override the icon. The homepage stores the SVG path and does not bundle the icon package. LinkedIn is a custom mark because simple-icons no longer ships it.
 - **Dynamic OG image** — serverless endpoint (`/api/og`) generates a 1200×630 social preview at request time using Web Standard APIs, always reflecting the latest config
 - **Multilingual** — EN / RU / ZH-TW with automatic browser language detection (Simplified Chinese → Traditional Chinese)
@@ -79,7 +79,6 @@ pnpm preview    # preview production build
 
 ```text
 public/
-  siteConfig.json          Seed used when Redis has no saved site
   avatar.jpg               Default avatar, served from this site
 src/
   generated/
@@ -96,7 +95,7 @@ src/
     ErrorBoundary.tsx      Crash fallback UI
     SEO.tsx                Meta tags, OG image, JSON-LD
   hooks/
-    useSiteConfig.ts       Seed first, then hydrate from /api/site-config
+    useSiteConfig.ts       Loads /api/site-config, with a validated localStorage copy
     useAnalytics.ts        Injects every enabled tracker and sends link events
     useStats.ts            Dashboard auth, click beacon, pageview beacon
   pages/
@@ -139,7 +138,7 @@ e2e/
 scripts/
   generate-og-image.ts     Build-time OG image generator (static fallback)
   generate-public-images.ts  Avatar manifest from public/
-  generate-site-icons.ts   Seed icon slugs and paths from simple-icons
+  generate-site-icons.ts   Rewrite stored icon slugs and paths from simple-icons
   update-sitemap-lastmod.ts  Auto-update sitemap.xml lastmod date
 ```
 
@@ -147,7 +146,7 @@ scripts/
 
 ### Social links, profile, and site metadata
 
-Change the live site at `/manage`. `public/siteConfig.json` is the seed when Redis is empty or unreachable, and the source for `index.html` plus the built `public/og-image.png`. Those two stay as they were at build time until the next deploy. The React page, its meta tags, and `/api/og` follow the save immediately.
+Change the live site at `/manage`. An empty Redis document starts from a generic blank site with no links. `index.html` and the built `public/og-image.png` stay as they were at build time until the next deploy. The React page, its meta tags, and `/api/og` follow the save immediately.
 
 The Site tab’s display name is the share-image name and the author metadata. Homepage sentences, including the heading and subtitle, are edited per language on the Languages tab and stored with the site config. A missing line uses the default language. The dashboard keeps its own labels in `src/manage/copy.ts`. Right-to-left languages are shown left to right.
 

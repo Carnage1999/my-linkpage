@@ -15,7 +15,7 @@ import { validateSiteConfig, type PublicSiteConfig } from '../api/stats/_site-sc
 import { __resetSiteCache } from '../api/stats/_site-store'
 import { __resetScriptCache } from '../api/stats/scripts'
 import { installMemoryRedis } from '../src/test/memoryRedis'
-import seedFile from '../public/siteConfig.json'
+import { siteDocument as seedFile } from '../src/test/fixtures/siteDocument'
 
 const seed = seedFile as {
   site: PublicSiteConfig['site']

@@ -1,9 +1,7 @@
-import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+import { siteDocument } from '../src/test/fixtures/siteDocument'
 
-const seed = JSON.parse(
-  readFileSync(new URL('../public/siteConfig.json', import.meta.url), 'utf8')
-) as {
+const seed = siteDocument as {
   site: { name: string; domain: string }
   profile: { avatar: string }
   socials: Array<{ id: string; label: string; url: string; iconPath: string }>

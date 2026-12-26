@@ -304,9 +304,9 @@ async function handleOg(request: Request): Promise<Response> {
       return new Response(null, { status: 307, headers: { Location: dest.href, 'Cache-Control': NO_STORE } })
     }
     const fonts = await loadFonts()
-    const name = config.site?.name ?? 'Han-che Wang'
+    const name = config.site?.name ?? 'Link Page'
     const tagline = shareSubtitle({ requested, i18n: config.i18n })
-    const domain = config.site?.domain ?? 'link.w1999.me'
+    const domain = config.site?.domain ?? 'example.com'
     const markup = buildMarkup(config.socials, name, tagline, domain)
 
     const svg = await satori(markup as Parameters<typeof satori>[0], {
