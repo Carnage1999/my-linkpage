@@ -47,10 +47,12 @@ describe('editorial states', () => {
       writable: true,
       configurable: true,
     })
+    render(<App />)
+    const copyGithub = await screen.findByRole('button', {
+      name: /Copy GitHub/i,
+    })
     vi.useFakeTimers()
     try {
-      render(<App />)
-      const copyGithub = screen.getByRole('button', { name: /Copy GitHub/i })
       await act(async () => {
         fireEvent.click(copyGithub)
       })
@@ -82,11 +84,13 @@ describe('editorial states', () => {
       writable: true,
       configurable: true,
     })
+    const { unmount } = render(<App />)
+    const copyGithub = await screen.findByRole('button', {
+      name: /Copy GitHub/i,
+    })
     vi.useFakeTimers()
     const clearSpy = vi.spyOn(window, 'clearTimeout')
     try {
-      const { unmount } = render(<App />)
-      const copyGithub = screen.getByRole('button', { name: /Copy GitHub/i })
       await act(async () => {
         fireEvent.click(copyGithub)
       })
@@ -115,7 +119,7 @@ describe('editorial states', () => {
       retrySiteConfig()
     })
     expect(screen.getByText('Loading links')).toBeInTheDocument()
-    expect(document.querySelectorAll('.skeleton-row')).toHaveLength(3)
+    expect(document.querySelectorAll('.skeleton-row')).toHaveLength(6)
     expect(document.querySelector('.skeleton-row')?.className).not.toMatch(/animate|shimmer/)
   })
 

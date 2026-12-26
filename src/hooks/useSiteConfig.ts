@@ -9,6 +9,12 @@ import {
   safeSvgPath,
   safeToken,
 } from '../lib/safeUrl'
+import {
+  clearSiteConfigCache,
+  readSiteConfigCache,
+  writeSiteConfigCache,
+  type CachedSiteDocument,
+} from '../siteConfigCache'
 import { subscribeSiteSaved } from '../siteSync'
 import type {
   AnalyticsConfig,
@@ -32,6 +38,7 @@ export interface SiteConfigState {
 }
 
 const DEFAULT_OG_PATH = '/api/og'
+const FALLBACK_MS = 2000
 
 function normalizeSocials(raw: readonly SocialLinkEntry[]): SocialLinkEntry[] {
   return raw.map((entry) => {
@@ -125,34 +132,113 @@ function fromConfig(
 }
 
 const seedScripts = scriptsFromAnalytics((seedFile as SiteConfig).analytics)
-let current: SiteConfigState = {
-  ...fromConfig(
-    seedFile as SiteConfig & { i18n?: HomepageI18n },
-    seedScripts,
-    null
-  ),
-  loading: true,
+const seedDocument = seedFile as CachedSiteDocument
+
+function pendingState(): SiteConfigState {
+  return {
+    ...fromConfig(seedDocument, seedScripts, null),
+    socials: [],
+    version: 0,
+    etag: null,
+    loading: true,
+  }
 }
+
+function bootState(): { state: SiteConfigState; accepted: boolean } {
+  const cached = readSiteConfigCache()
+  if (!cached) return { state: pendingState(), accepted: false }
+  return {
+    state: fromConfig(cached.document, seedScripts, cached.etag),
+    accepted: true,
+  }
+}
+
+const booted = bootState()
+let current: SiteConfigState = booted.state
+let accepted = booted.accepted
 const listeners = new Set<() => void>()
 let refresh: (signal?: AbortSignal) => Promise<void> = async () => undefined
+let fallbackTimer: number | null = null
 
 function publish(next: SiteConfigState) {
   current = next
   for (const listener of listeners) listener()
 }
 
-/** Drop the in-memory copy so the next read starts from the repo seed. */
+function clearFallbackTimer() {
+  if (fallbackTimer === null) return
+  window.clearTimeout(fallbackTimer)
+  fallbackTimer = null
+}
+
+function accept(
+  data: CachedSiteDocument,
+  fallbackScripts: ScriptBundle,
+  etag: string | null
+) {
+  accepted = true
+  clearFallbackTimer()
+  writeSiteConfigCache(data, etag)
+  publish(fromConfig(data, fallbackScripts, etag))
+}
+
+function applySeedFallback() {
+  if (accepted) return
+  accepted = true
+  clearFallbackTimer()
+  publish(fromConfig(seedDocument, seedScripts, null))
+}
+
+function scheduleFallback() {
+  if (accepted || fallbackTimer !== null) return
+  fallbackTimer = window.setTimeout(() => {
+    fallbackTimer = null
+    if (!accepted && current.socials.length === 0) applySeedFallback()
+  }, FALLBACK_MS)
+}
+
+function failPendingRead() {
+  if (!accepted) {
+    applySeedFallback()
+    return
+  }
+  if (current.socials.length === 0)
+    publish({ ...current, loading: false, error: 'unavailable' })
+}
+
+/** Reset memory and cache so the next boot starts from a cold pending read. */
 export function invalidateSiteConfig(): void {
-  publish(fromConfig(seedFile as SiteConfig, seedScripts, null))
+  accepted = false
+  clearFallbackTimer()
+  clearSiteConfigCache()
+  publish(pendingState())
+}
+
+/** Re-read localStorage after a test writes a cached document. */
+export function restoreSiteConfig(): void {
+  accepted = false
+  clearFallbackTimer()
+  const next = bootState()
+  accepted = next.accepted
+  publish(next.state)
 }
 
 export function replaceSiteConfig(
-  data: SiteConfig & { scripts?: ScriptBundle; version?: number }
+  data: SiteConfig & {
+    scripts?: ScriptBundle
+    version?: number
+    i18n?: HomepageI18n
+  }
 ): void {
-  publish(fromConfig(data, current.scripts, current.etag))
+  const document: CachedSiteDocument = {
+    ...data,
+    scripts: data.scripts ?? current.scripts,
+  }
+  accept(document, current.scripts, current.etag)
 }
 
 async function revalidate(signal?: AbortSignal, bust = false) {
+  if (!accepted) scheduleFallback()
   try {
     const headers: Record<string, string> = { Accept: 'application/json' }
     if (!bust && current.etag) headers['If-None-Match'] = current.etag
@@ -167,27 +253,26 @@ async function revalidate(signal?: AbortSignal, bust = false) {
       cache: bust ? 'reload' : 'no-cache',
       signal,
     })
-    if (signal?.aborted || response.status === 304) return
-    if (!response.ok) {
-      // A failed refresh keeps the last good list. The inline error is only
-      // for a read that leaves the page with nothing to show.
-      if (current.socials.length === 0)
-        publish({ ...current, loading: false, error: 'unavailable' })
+    if (signal?.aborted) return
+    if (response.status === 304) {
+      accepted = true
+      clearFallbackTimer()
       return
     }
-    const data = (await response.json()) as SiteConfig & {
-      scripts?: ScriptBundle
-      version?: number
+    if (!response.ok) {
+      // A failed refresh keeps the last good list. Seed fallback is only
+      // for a cold read that never received a live document.
+      failPendingRead()
+      return
     }
+    const data = (await response.json()) as CachedSiteDocument
     const incoming = data.version ?? 0
     if (current.version > 0 && incoming < current.version) return
-    publish(fromConfig(data, seedScripts, response.headers.get('etag')))
+    accept(data, seedScripts, response.headers.get('etag'))
   } catch {
-    if (!signal?.aborted && current.socials.length === 0) {
-      publish({ ...current, loading: false, error: 'unavailable' })
-    }
+    if (!signal?.aborted) failPendingRead()
   } finally {
-    if (current.loading) publish({ ...current, loading: false })
+    if (current.loading && accepted) publish({ ...current, loading: false })
   }
 }
 

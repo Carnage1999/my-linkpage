@@ -1,0 +1,184 @@
+import { render, renderHook, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import seedFile from '../../public/siteConfig.json'
+import App from '../App'
+import {
+  invalidateSiteConfig,
+  replaceSiteConfig,
+  restoreSiteConfig,
+  useSiteConfig,
+} from '../hooks/useSiteConfig'
+import {
+  SITE_CONFIG_CACHE_KEY,
+  readSiteConfigCache,
+  writeSiteConfigCache,
+} from '../siteConfigCache'
+
+const seed = seedFile as {
+  socials: Array<{ id: string; label: string; url: string }>
+}
+
+const LIVE_IDS = ['github', 'bluesky', 'telegram', 'x', 'line', 'linkedin']
+const SEED_LABELS = seed.socials.map((link) => link.label)
+
+function documentWith(ids: readonly string[], version = 31) {
+  const byId = new Map(seed.socials.map((link) => [link.id, link]))
+  return {
+    ...seedFile,
+    version,
+    socials: ids.map((id) => {
+      const link = byId.get(id)
+      if (!link) throw new Error(`missing ${id}`)
+      return link
+    }),
+  }
+}
+
+function jsonResponse(body: unknown, etag = '"site-live"') {
+  return {
+    ok: true,
+    status: 200,
+    headers: { get: (name: string) => (name.toLowerCase() === 'etag' ? etag : null) },
+    json: async () => body,
+  }
+}
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+describe('site config hydration', () => {
+  it('starts with no link cards while the first live read is pending', () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => undefined))
+    )
+    invalidateSiteConfig()
+    const { result } = renderHook(() => useSiteConfig())
+    expect(result.current.loading).toBe(true)
+    expect(result.current.socials).toEqual([])
+    render(<App />)
+    expect(screen.getByText('Loading links')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /^GitHub/ })).not.toBeInTheDocument()
+    expect(screen.queryByText(SEED_LABELS.join(' '))).not.toBeInTheDocument()
+  })
+
+  it('paints a validated cached order before the network returns', () => {
+    writeSiteConfigCache(documentWith(LIVE_IDS), '"site-cached"')
+    restoreSiteConfig()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => undefined))
+    )
+    const { result } = renderHook(() => useSiteConfig())
+    expect(result.current.loading).toBe(false)
+    expect(result.current.socials.map((link) => link.id)).toEqual(LIVE_IDS)
+    render(<App />)
+    expect(
+      [...document.querySelectorAll('#social-links .link-label')].map(
+        (node) => node.textContent
+      )
+    ).toEqual(['GitHub', 'Bluesky', 'Telegram', 'X', 'Line', 'LinkedIn'])
+  })
+
+  it('ignores a corrupt cache and stays pending', () => {
+    localStorage.setItem(SITE_CONFIG_CACHE_KEY, '{')
+    restoreSiteConfig()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => undefined))
+    )
+    const { result } = renderHook(() => useSiteConfig())
+    expect(result.current.socials).toEqual([])
+    expect(result.current.loading).toBe(true)
+  })
+
+  it('writes the live order into cache after a cold fetch', async () => {
+    const live = documentWith(LIVE_IDS, 31)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => jsonResponse(live))
+    )
+    invalidateSiteConfig()
+    const { result } = renderHook(() => useSiteConfig())
+    expect(result.current.socials).toEqual([])
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.socials.map((link) => link.id)).toEqual(LIVE_IDS)
+    expect(readSiteConfigCache()?.document.socials.map((link) => link.id)).toEqual(
+      LIVE_IDS
+    )
+  })
+
+  it('falls back to the bundled seed when the cold read fails', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: false, status: 503, headers: { get: () => null } }))
+    )
+    invalidateSiteConfig()
+    const { result } = renderHook(() => useSiteConfig())
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.error).toBeNull()
+    expect(result.current.socials.map((link) => link.label)).toEqual(SEED_LABELS)
+  })
+
+  it('falls back to the bundled seed when the cold read hangs', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => undefined))
+    )
+    invalidateSiteConfig()
+    const { result } = renderHook(() => useSiteConfig())
+    expect(result.current.socials).toEqual([])
+    await vi.advanceTimersByTimeAsync(1999)
+    expect(result.current.socials).toEqual([])
+    await vi.advanceTimersByTimeAsync(1)
+    expect(result.current.loading).toBe(false)
+    expect(result.current.socials.map((link) => link.label)).toEqual(SEED_LABELS)
+  })
+
+  it('replaces a cached order when /api/site-config returns a newer list', async () => {
+    writeSiteConfigCache(documentWith(LIVE_IDS, 31), '"site-31"')
+    restoreSiteConfig()
+    const newer = documentWith(
+      ['x', 'line', 'github', 'linkedin', 'bluesky', 'telegram'],
+      32
+    )
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => jsonResponse(newer, '"site-32"'))
+    )
+    const { result } = renderHook(() => useSiteConfig())
+    expect(result.current.socials.map((link) => link.id)).toEqual(LIVE_IDS)
+    await waitFor(() =>
+      expect(result.current.socials.map((link) => link.id)).toEqual([
+        'x',
+        'line',
+        'github',
+        'linkedin',
+        'bluesky',
+        'telegram',
+      ])
+    )
+    expect(readSiteConfigCache()?.document.version).toBe(32)
+  })
+
+  it('updates the cache when /manage replaces the live document', () => {
+    replaceSiteConfig(documentWith(['bluesky', 'github', 'x', 'line', 'telegram', 'linkedin'], 40))
+    expect(readSiteConfigCache()?.document.socials.map((link) => link.id)).toEqual([
+      'bluesky',
+      'github',
+      'x',
+      'line',
+      'telegram',
+      'linkedin',
+    ])
+    restoreSiteConfig()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => undefined))
+    )
+    const { result } = renderHook(() => useSiteConfig())
+    expect(result.current.socials[0]?.id).toBe('bluesky')
+  })
+})

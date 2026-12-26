@@ -344,11 +344,13 @@ export default function App() {
                 {t('subtitle')}
               </h2>
               <p className="count">
-                {profileCountText(
-                  homepageI18n,
-                  activeLanguage.code,
-                  socials.length
-                )}
+                {listStatus === 'loading'
+                  ? '\u00a0'
+                  : profileCountText(
+                      homepageI18n,
+                      activeLanguage.code,
+                      socials.length
+                    )}
               </p>
             </div>
 
@@ -362,7 +364,7 @@ export default function App() {
               {listStatus === 'loading' ? (
                 <>
                   <li className="sr-only">{t('loadingLinks')}</li>
-                  {[0, 1, 2].map((row) => (
+                  {[0, 1, 2, 3, 4, 5].map((row) => (
                     <li className="skeleton-row" key={row}>
                       <span className="skeleton-icon" />
                       <span className="skeleton-copy">

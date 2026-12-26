@@ -1,8 +1,9 @@
 /**
  * Site-wide configuration types and build-time fallbacks.
  *
- * The homepage renders this file immediately, then hydrates from /api/site-config.
- * Edit the live site at /manage. This file remains the seed when Redis is empty.
+ * The homepage reads /api/site-config, or a validated localStorage copy of that
+ * response. public/siteConfig.json is the Redis seed and the offline fallback.
+ * Edit the live site at /manage.
  */
 
 // ─── Analytics (privacy-friendly) ────────────────────────
