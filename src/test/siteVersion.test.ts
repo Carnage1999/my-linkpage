@@ -34,6 +34,7 @@ describe('site document version', () => {
     redis?.restore()
     redis = null
     delete process.env.STATS_PASSWORD
+    delete process.env.STATS_SECRET
     __resetSiteCache()
     __resetScriptCache()
     __resetSettingsCache()
@@ -41,6 +42,7 @@ describe('site document version', () => {
 
   it('increments version on manage save, settings save, and reset', async () => {
     process.env.STATS_PASSWORD = 'persist-secret'
+    process.env.STATS_SECRET = 'site-version-stats-secret-32chars'
     redis = installMemoryRedis()
     const token = await createToken()
     const stored = validateSiteConfig(seedFile, 33)

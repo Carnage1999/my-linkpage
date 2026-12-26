@@ -2,8 +2,8 @@
  * Provider settings stored in Upstash. Secret fields are AES-GCM ciphertext.
  * Environment variables override stored values and lock the field in /manage.
  *
- * Changing STATS_SECRET (or STATS_PASSWORD, when it is the key) makes stored
- * secrets unreadable. Re-enter them on /manage.
+ * Changing STATS_SECRET makes stored secrets unreadable unless
+ * STATS_SECRET_PREVIOUS still holds the previous key. Re-enter them on /manage.
  */
 
 import { safeScriptUrl, safeToken } from '../../src/lib/safeUrl'
@@ -469,9 +469,9 @@ async function decodeSettings(raw: unknown, strict: boolean): Promise<{ stored: 
   let secrets: SecretBag = {}
   if (record.secrets) {
     if (!material) {
-      if (strict) throw new SettingsError('STATS_PASSWORD or STATS_SECRET is required')
+      if (strict) throw new SettingsError('STATS_SECRET is required')
     } else {
-      const decoded = await decryptJson<SecretBag>(material, record.secrets)
+      const decoded = await decryptJson<SecretBag>(record.secrets)
       if (!decoded) {
         if (strict) throw new SettingsError('Stored secrets could not be decrypted')
       } else {
@@ -541,7 +541,7 @@ export interface ManagedSave {
 export async function commitManagedConfig(input: unknown): Promise<ManagedSave> {
   if (!isRedisConfigured()) throw new SettingsError('Redis is not configured')
   const material = secretKeyMaterial()
-  if (!material) throw new SettingsError('STATS_PASSWORD or STATS_SECRET is required')
+  if (!material) throw new SettingsError('STATS_SECRET is required')
   if (!input || typeof input !== 'object') throw new SiteValidationError('Config must be an object')
   const body = input as Record<string, unknown>
   if (typeof body.baseVersion !== 'number' || !Number.isInteger(body.baseVersion)) {
@@ -555,7 +555,7 @@ export async function commitManagedConfig(input: unknown): Promise<ManagedSave> 
   const secrets = bindSecretsToOrigin(current.stored, settings, applySecretWrites(current.secrets, body.secrets), body.secrets)
   const wrote = await compareAndSetManaged(currentDoc.raw, site, {
     ...settings,
-    secrets: await encryptJson(material, secrets),
+    secrets: await encryptJson(secrets),
   })
   if (!wrote) {
     try {

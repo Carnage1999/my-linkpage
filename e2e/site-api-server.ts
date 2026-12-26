@@ -54,6 +54,7 @@ const settingsDocument = JSON.stringify({
 })
 
 process.env.STATS_PASSWORD = 'persist-secret'
+process.env.STATS_SECRET = 'e2e-site-api-stats-secret-32chars'
 const redis = installMemoryRedis()
 
 function resetStore() {

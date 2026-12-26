@@ -21,6 +21,7 @@ beforeEach(() => {
   __resetResponseCache()
   __resetSiteCache()
   process.env.STATS_PASSWORD = 'secret'
+  process.env.STATS_SECRET = 'stats-handlers-secret-value-32ch'
   process.env.STATS_TIMEZONE = 'Asia/Taipei'
   process.env.UPSTASH_REDIS_REST_URL = 'https://redis.example'
   process.env.UPSTASH_REDIS_REST_TOKEN = 'token'
@@ -47,6 +48,7 @@ beforeEach(() => {
 
 afterEach(() => {
   delete process.env.STATS_PASSWORD
+  delete process.env.STATS_SECRET
   delete process.env.STATS_TIMEZONE
   delete process.env.UPSTASH_REDIS_REST_URL
   delete process.env.UPSTASH_REDIS_REST_TOKEN

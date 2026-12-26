@@ -26,6 +26,7 @@ const SETTINGS = {
 describe('public reads and recovery', () => {
   afterEach(() => {
     delete process.env.STATS_PASSWORD
+    delete process.env.STATS_SECRET
     delete process.env.VERCEL_ENV
     delete process.env.REDIS_KEY_PREFIX
     __resetSiteCache()
@@ -35,6 +36,7 @@ describe('public reads and recovery', () => {
 
   it('rejects writes that have no token', async () => {
     process.env.STATS_PASSWORD = 'persist-secret'
+    process.env.STATS_SECRET = 'qa-review-stats-secret-value-32ch'
     const redis = installMemoryRedis()
     const put = await handler(new Request('https://link.example/api/site-config', { method: 'PUT', body: '{}' }))
     const saved = await settingsHandler(new Request('https://link.example/api/stats/settings', { method: 'PUT', body: '{}' }))
@@ -79,6 +81,7 @@ describe('public reads and recovery', () => {
 
   it('resets a corrupt document from the raw bytes and conflicts on a stale version', async () => {
     process.env.STATS_PASSWORD = 'persist-secret'
+    process.env.STATS_SECRET = 'qa-review-stats-secret-value-32ch'
     const redis = installMemoryRedis()
     const token = await createToken()
     redis.store.set('site:config', '{')
@@ -146,6 +149,7 @@ describe('public reads and recovery', () => {
 
   it('does not write when the legacy settings read or decrypt fails', async () => {
     process.env.STATS_PASSWORD = 'persist-secret'
+    process.env.STATS_SECRET = 'qa-review-stats-secret-value-32ch'
     const redis = installMemoryRedis()
     const token = await createToken()
     const stored = JSON.stringify({ ...seed, version: 4 })
@@ -186,8 +190,9 @@ describe('public reads and recovery', () => {
 
   it('drops a secret when its provider origin changes', async () => {
     process.env.STATS_PASSWORD = 'persist-secret'
+    process.env.STATS_SECRET = 'qa-review-stats-secret-value-32ch'
     const redis = installMemoryRedis()
-    const secrets = await encryptJson('persist-secret', { umamiApiKey: 'old-key', goatcounterApiKey: 'goat-key' })
+    const secrets = await encryptJson({ umamiApiKey: 'old-key', goatcounterApiKey: 'goat-key' })
     redis.store.set(
       'site:config',
       JSON.stringify({ ...seed, version: 4, settings: { ...SETTINGS, secrets } }),
@@ -209,6 +214,7 @@ describe('public reads and recovery', () => {
 
   it('rejects a future token, an oversized icon path, and an IP referrer', async () => {
     process.env.STATS_PASSWORD = 'persist-secret'
+    process.env.STATS_SECRET = 'qa-review-stats-secret-value-32ch'
     const now = Date.now
     Date.now = () => now() + 120_000
     const token = await createToken()
@@ -222,6 +228,7 @@ describe('public reads and recovery', () => {
 
   it('blocks a cookie write that has no same-origin header', async () => {
     process.env.STATS_PASSWORD = 'persist-secret'
+    process.env.STATS_SECRET = 'qa-review-stats-secret-value-32ch'
     const redis = installMemoryRedis()
     const token = await createToken()
     const blocked = await handler(

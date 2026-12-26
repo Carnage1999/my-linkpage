@@ -86,7 +86,7 @@ export async function handleAuth(request: Request): Promise<Response> {
 
   const { password } = body
   if (!password || typeof password !== 'string') return json({ error: 'Missing password' }, 400)
-  if (!verifyPassword(password)) return json({ error: 'Invalid password' }, 401)
+  if (!(await verifyPassword(password))) return json({ error: 'Invalid password' }, 401)
   const token = await createToken()
   return json({ ok: true }, 200, 'private, no-store', {
     'Set-Cookie': sessionCookie(token, requestIsSecure(request)),
