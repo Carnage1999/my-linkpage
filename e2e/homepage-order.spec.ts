@@ -1,10 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import { spawn, type ChildProcess } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { siteDocument } from '../src/test/fixtures/siteDocument'
 
-const seed = JSON.parse(
-  readFileSync(new URL('../public/siteConfig.json', import.meta.url), 'utf8')
-) as {
+const seed = siteDocument as {
   socials: Array<{ id: string; label: string; url: string }>
 }
 

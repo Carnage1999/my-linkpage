@@ -1,5 +1,4 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import seedFile from '../../public/siteConfig.json'
 import { EMPTY_SCRIPTS, type ScriptBundle } from '../analytics/types'
 import { DEFAULT_HOMEPAGE_I18N, type HomepageI18n } from '../i18n/homepage'
 import { safeAvatarUrl } from '../lib/safeAvatarUrl'
@@ -16,13 +15,13 @@ import {
   type CachedSiteDocument,
 } from '../siteConfigCache'
 import { subscribeSiteSaved } from '../siteSync'
-import type {
-  AnalyticsConfig,
-  SiteConfig,
-  SiteMetadata,
-  SocialLinkEntry,
+import {
+  DEFAULT_PROFILE,
+  DEFAULT_SITE,
+  type SiteConfig,
+  type SiteMetadata,
+  type SocialLinkEntry,
 } from '../siteConfig'
-import { DEFAULT_PROFILE, DEFAULT_SITE } from '../siteConfig'
 
 export interface SiteConfigState {
   loading: boolean
@@ -45,29 +44,6 @@ function normalizeSocials(raw: readonly SocialLinkEntry[]): SocialLinkEntry[] {
     const iconPath = safeSvgPath(entry.iconPath)
     return { ...entry, ...(iconPath ? { iconPath } : { iconPath: undefined }) }
   })
-}
-
-function scriptFrom(
-  value: string | undefined,
-  fallback: string
-): string | null {
-  return safeScriptUrl(value && value.trim() ? value : fallback)
-}
-
-function scriptsFromAnalytics(
-  analytics: AnalyticsConfig | null | undefined
-): ScriptBundle {
-  if (analytics?.provider === 'umami' && analytics.umamiWebsiteId) {
-    const websiteId = safeToken(analytics.umamiWebsiteId)
-    const src = scriptFrom(
-      analytics.umamiHost
-        ? `${analytics.umamiHost.replace(/\/$/, '')}/script.js`
-        : undefined,
-      'https://cloud.umami.is/script.js'
-    )
-    if (websiteId && src) return { ...EMPTY_SCRIPTS, umami: { websiteId, src } }
-  }
-  return EMPTY_SCRIPTS
 }
 
 function sanitizeScripts(bundle: ScriptBundle): ScriptBundle {
@@ -131,12 +107,20 @@ function fromConfig(
   }
 }
 
-const seedScripts = scriptsFromAnalytics((seedFile as SiteConfig).analytics)
-const seedDocument = seedFile as CachedSiteDocument
+const blankScripts = EMPTY_SCRIPTS
 
 function pendingState(): SiteConfigState {
   return {
-    ...fromConfig(seedDocument, seedScripts, null),
+    ...fromConfig(
+      {
+        site: DEFAULT_SITE,
+        profile: DEFAULT_PROFILE,
+        socials: [],
+        i18n: DEFAULT_HOMEPAGE_I18N,
+      },
+      blankScripts,
+      null
+    ),
     socials: [],
     version: 0,
     etag: null,
@@ -148,7 +132,7 @@ function bootState(): { state: SiteConfigState; accepted: boolean } {
   const cached = readSiteConfigCache()
   if (!cached) return { state: pendingState(), accepted: false }
   return {
-    state: fromConfig(cached.document, seedScripts, cached.etag),
+    state: fromConfig(cached.document, blankScripts, cached.etag),
     accepted: true,
   }
 }
@@ -182,24 +166,27 @@ function accept(
   publish(fromConfig(data, fallbackScripts, etag))
 }
 
-function applySeedFallback() {
+function markUnavailable() {
   if (accepted) return
-  accepted = true
   clearFallbackTimer()
-  publish(fromConfig(seedDocument, seedScripts, null))
+  publish({
+    ...pendingState(),
+    loading: false,
+    error: 'unavailable',
+  })
 }
 
 function scheduleFallback() {
   if (accepted || fallbackTimer !== null) return
   fallbackTimer = window.setTimeout(() => {
     fallbackTimer = null
-    if (!accepted && current.socials.length === 0) applySeedFallback()
+    if (!accepted && current.socials.length === 0) markUnavailable()
   }, FALLBACK_MS)
 }
 
 function failPendingRead() {
   if (!accepted) {
-    applySeedFallback()
+    markUnavailable()
     return
   }
   if (current.socials.length === 0)
@@ -260,15 +247,15 @@ async function revalidate(signal?: AbortSignal, bust = false) {
       return
     }
     if (!response.ok) {
-      // A failed refresh keeps the last good list. Seed fallback is only
-      // for a cold read that never received a live document.
+      // A failed refresh keeps the last good list. A cold read with no
+      // cache becomes unavailable instead of a stored link list.
       failPendingRead()
       return
     }
     const data = (await response.json()) as CachedSiteDocument
     const incoming = data.version ?? 0
     if (current.version > 0 && incoming < current.version) return
-    accept(data, seedScripts, response.headers.get('etag'))
+    accept(data, blankScripts, response.headers.get('etag'))
   } catch {
     if (!signal?.aborted) failPendingRead()
   } finally {
@@ -276,7 +263,7 @@ async function revalidate(signal?: AbortSignal, bust = false) {
   }
 }
 
-/** Try the public config again. An empty page shows the static skeleton while it waits. */
+/** Try the public config again. An empty page shows the skeleton while it waits. */
 export function retrySiteConfig(): void {
   publish({
     ...current,

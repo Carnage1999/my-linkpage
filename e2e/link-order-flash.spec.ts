@@ -1,9 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
-import { readFileSync } from 'node:fs'
+import { siteDocument } from '../src/test/fixtures/siteDocument'
 
-const seed = JSON.parse(
-  readFileSync(new URL('../public/siteConfig.json', import.meta.url), 'utf8')
-) as {
+const seed = siteDocument as {
   socials: Array<{ id: string; label: string; url: string }>
 }
 
@@ -68,7 +66,7 @@ async function delayLiveConfig(page: Page) {
 }
 
 test.describe('homepage link order flash', () => {
-  test('cold load never paints the bundled seed order', async ({ page }) => {
+  test('cold load never paints the stored fixture order', async ({ page }) => {
     await installOrderProbe(page)
     await delayLiveConfig(page)
     await page.goto('/')
@@ -94,5 +92,32 @@ test.describe('homepage link order flash', () => {
     expect(orders[0]).toBe(LIVE_LABELS.join(' → '))
     expect(orders).not.toContain(SEED_LABELS.join(' → '))
     expect(new Set(orders)).toEqual(new Set([LIVE_LABELS.join(' → ')]))
+  })
+
+  test('cold API failure shows an error and Retry recovers', async ({ page }) => {
+    let fail = true
+    await page.route('**/api/site-config**', async (route) => {
+      if (fail) {
+        await route.fulfill({
+          status: 503,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: 'down' }),
+        })
+        return
+      }
+      await route.fulfill({
+        json: liveDocument(),
+        headers: { etag: '"site-live"', 'cache-control': 'no-cache' },
+      })
+    })
+    await page.goto('/')
+    await expect(page.getByRole('alert')).toHaveText("Couldn't load links.")
+    await expect(page.locator('#social-links .link-label')).toHaveCount(0)
+    for (const label of SEED_LABELS) {
+      await expect(page.locator('#social-links .link-label', { hasText: label })).toHaveCount(0)
+    }
+    fail = false
+    await page.getByRole('button', { name: 'Reload' }).click()
+    await expect(page.locator('#social-links .link-label')).toHaveText(LIVE_LABELS)
   })
 })

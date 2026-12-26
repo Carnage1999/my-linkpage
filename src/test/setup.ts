@@ -1,18 +1,9 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, vi } from 'vitest'
-import seedFile from '../../public/siteConfig.json'
+import { siteDocument } from './fixtures/siteDocument'
 import { invalidateSiteConfig, restoreSiteConfig } from '../hooks/useSiteConfig'
 import { writeSiteConfigCache } from '../siteConfigCache'
-
-const seed = seedFile as {
-  socials: Array<{ id: string; label: string; url: string; iconSlug: string; iconPath: string }>
-}
-
-const TEST_SITE_CONFIG = {
-  ...seedFile,
-  socials: seed.socials,
-}
 
 // jsdom doesn't provide localStorage without a valid --localstorage-file
 function ensureLocalStorage() {
@@ -60,7 +51,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   invalidateSiteConfig()
-  writeSiteConfigCache(TEST_SITE_CONFIG, '"site-seed"')
+  writeSiteConfigCache(siteDocument, '"site-seed"')
   restoreSiteConfig()
   vi.stubGlobal(
     'fetch',
@@ -70,7 +61,7 @@ beforeEach(() => {
           ok: true,
           status: 200,
           headers: { get: () => '"site-seed"' },
-          json: () => Promise.resolve(TEST_SITE_CONFIG),
+          json: () => Promise.resolve(siteDocument),
         })
       }
       return Promise.resolve({ ok: false, status: 404 })

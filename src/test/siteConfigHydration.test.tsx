@@ -1,6 +1,6 @@
 import { render, renderHook, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import seedFile from '../../public/siteConfig.json'
+import { siteDocument } from './fixtures/siteDocument'
 import App from '../App'
 import {
   invalidateSiteConfig,
@@ -14,9 +14,7 @@ import {
   writeSiteConfigCache,
 } from '../siteConfigCache'
 
-const seed = seedFile as {
-  socials: Array<{ id: string; label: string; url: string }>
-}
+const seed = siteDocument
 
 const LIVE_IDS = ['github', 'bluesky', 'telegram', 'x', 'line', 'linkedin']
 const SEED_LABELS = seed.socials.map((link) => link.label)
@@ -24,7 +22,7 @@ const SEED_LABELS = seed.socials.map((link) => link.label)
 function documentWith(ids: readonly string[], version = 31) {
   const byId = new Map(seed.socials.map((link) => [link.id, link]))
   return {
-    ...seedFile,
+    ...siteDocument,
     version,
     socials: ids.map((id) => {
       const link = byId.get(id)
@@ -109,7 +107,7 @@ describe('site config hydration', () => {
     )
   })
 
-  it('falls back to the bundled seed when the cold read fails', async () => {
+  it('shows unavailable with no links when the cold read fails', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => ({ ok: false, status: 503, headers: { get: () => null } }))
@@ -117,11 +115,30 @@ describe('site config hydration', () => {
     invalidateSiteConfig()
     const { result } = renderHook(() => useSiteConfig())
     await waitFor(() => expect(result.current.loading).toBe(false))
-    expect(result.current.error).toBeNull()
-    expect(result.current.socials.map((link) => link.label)).toEqual(SEED_LABELS)
+    expect(result.current.error).toBe('unavailable')
+    expect(result.current.socials).toEqual([])
+    expect(result.current.socials.map((link) => link.label)).not.toEqual(SEED_LABELS)
+    render(<App />)
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load links.")
+    expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /^GitHub/ })).not.toBeInTheDocument()
   })
 
-  it('falls back to the bundled seed when the cold read hangs', async () => {
+  it('shows unavailable with no links when the cold read is offline', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('offline')
+      })
+    )
+    invalidateSiteConfig()
+    const { result } = renderHook(() => useSiteConfig())
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.error).toBe('unavailable')
+    expect(result.current.socials).toEqual([])
+  })
+
+  it('shows unavailable with no links when the cold read hangs', async () => {
     vi.useFakeTimers()
     vi.stubGlobal(
       'fetch',
@@ -132,9 +149,43 @@ describe('site config hydration', () => {
     expect(result.current.socials).toEqual([])
     await vi.advanceTimersByTimeAsync(1999)
     expect(result.current.socials).toEqual([])
+    expect(result.current.loading).toBe(true)
     await vi.advanceTimersByTimeAsync(1)
     expect(result.current.loading).toBe(false)
-    expect(result.current.socials.map((link) => link.label)).toEqual(SEED_LABELS)
+    expect(result.current.error).toBe('unavailable')
+    expect(result.current.socials).toEqual([])
+  })
+
+  it('recovers from a cold failure when Retry fetches the live document', async () => {
+    const live = documentWith(LIVE_IDS, 31)
+    const fetchMock = vi.fn(
+      async (): Promise<{
+        ok: boolean
+        status: number
+        headers: { get: (name: string) => string | null }
+        json: () => Promise<unknown>
+      }> => ({
+        ok: false,
+        status: 503,
+        headers: { get: () => null },
+        json: async () => ({}),
+      })
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    invalidateSiteConfig()
+    render(<App />)
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load links.")
+    expect(screen.queryByRole('link', { name: /^GitHub/ })).not.toBeInTheDocument()
+    fetchMock.mockImplementation(async () => jsonResponse(live))
+    screen.getByRole('button', { name: 'Reload' }).click()
+    expect(
+      await screen.findByRole('link', { name: /^GitHub/ })
+    ).toBeInTheDocument()
+    expect(
+      [...document.querySelectorAll('#social-links .link-label')].map(
+        (node) => node.textContent
+      )
+    ).toEqual(['GitHub', 'Bluesky', 'Telegram', 'X', 'Line', 'LinkedIn'])
   })
 
   it('replaces a cached order when /api/site-config returns a newer list', async () => {

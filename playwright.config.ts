@@ -14,7 +14,7 @@ export default defineConfig({
     { name: 'webkit', use: { browserName: 'webkit' } },
   ],
   webServer: {
-    command: 'pnpm preview',
+    command: 'pnpm exec tsx e2e/preview-server.ts',
     url: 'http://localhost:4173',
     reuseExistingServer: !process.env.CI,
   },

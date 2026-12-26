@@ -1,4 +1,5 @@
-{
+/** Test-only homepage document. Production reads Redis. */
+export const siteDocument = {
   "site": {
     "name": "Han-che Wang",
     "domain": "link.w1999.me",

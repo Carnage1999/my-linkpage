@@ -153,7 +153,7 @@ describe('editorial states', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('keeps the seed when a failed read still has links', async () => {
+  it('keeps the cached links when a failed read still has links', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => new Response(JSON.stringify({ error: 'down' }), { status: 503 })),

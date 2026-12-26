@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import handler from '../../api/site-config'
@@ -12,8 +11,9 @@ import { __resetScriptCache } from '../../api/stats/scripts'
 import { safeSvgPath } from '../lib/safeUrl'
 import { useSiteConfig } from '../hooks/useSiteConfig'
 import { installMemoryRedis } from './memoryRedis'
+import { siteDocument } from './fixtures/siteDocument'
 
-const seed = JSON.parse(readFileSync('public/siteConfig.json', 'utf8')) as Record<string, unknown>
+const seed = siteDocument as Record<string, unknown>
 const SETTINGS = {
   timezone: 'Asia/Taipei',
   defaultProvider: null,
@@ -68,7 +68,7 @@ describe('public reads and recovery', () => {
     delete process.env.UPSTASH_REDIS_REST_TOKEN
   })
 
-  it('keeps the bundled homepage when the config response is 503', async () => {
+  it('keeps the cached homepage when the config response is 503', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'down' }), { status: 503, headers: { 'Cache-Control': 'private, no-store' } })))
     const { result } = renderHook(() => useSiteConfig())
     await waitFor(() => expect(result.current.loading).toBe(false))
@@ -92,7 +92,7 @@ describe('public reads and recovery', () => {
     expect(recovered.status).toBe(200)
     const saved = JSON.parse(String(redis.store.get('site:config'))) as { version: number; socials: unknown[] }
     expect(saved.version).toBe(1)
-    expect(saved.socials).toHaveLength(6)
+    expect(saved.socials).toEqual([])
 
     redis.store.set('site:config', JSON.stringify({ ...seed, version: 8 }))
     const before = redis.store.get('site:config')

@@ -1,9 +1,9 @@
 /**
  * Public site content stored as one JSON document in Upstash.
- * public/siteConfig.json is the seed when Redis is empty or unreachable.
+ * An empty document bootstraps from the generic blank structure in code.
  */
 
-import seedFile from '../../public/siteConfig.json'
+import { BLANK_SITE_DOCUMENT } from '../../src/siteConfig'
 import { PreviewWriteBlocked, redisKey } from './_keys'
 import { isRedisConfigured, redisCommand } from './_redis'
 import { normalizeConfig, SiteValidationError, type PublicSiteConfig } from './_site-schema'
@@ -32,7 +32,7 @@ export function siteCacheGeneration(): number {
 }
 
 export function seedSiteConfig(): PublicSiteConfig {
-  return normalizeConfig(seedFile, 0)
+  return normalizeConfig(BLANK_SITE_DOCUMENT, 0)
 }
 
 async function load(): Promise<ManagedCache> {

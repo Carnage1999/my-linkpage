@@ -2,17 +2,12 @@
  * Writes iconSlug + iconPath from the installed simple-icons package.
  * LinkedIn uses the custom mark in src/icons/paths.ts.
  *
- *   tsx scripts/generate-site-icons.ts
- *       Refresh public/siteConfig.json. The link id is not an icon.
- *
  *   tsx scripts/generate-site-icons.ts --migrate < in.json > out.json
  *       One-off rewrite of a stored site:config document. Keeps every field
  *       except each link's icon, which becomes the current slug and path.
  *       A previous `siGithub` export name is accepted only here.
  */
 
-import { readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { iconBySlug, resolveIconSlug } from '../src/icons/catalog'
 
@@ -66,19 +61,11 @@ async function migrateStdin(): Promise<void> {
   process.stdout.write(`${JSON.stringify(parsed)}\n`)
 }
 
-function refreshSeed(): void {
-  const file = join(import.meta.dirname, '../public/siteConfig.json')
-  const config = JSON.parse(readFileSync(file, 'utf8')) as { socials?: Social[] }
-  if (!Array.isArray(config.socials)) throw new Error('public/siteConfig.json has no socials array')
-  config.socials = migrateSocials(config.socials)
-  writeFileSync(file, `${JSON.stringify(config, null, 2)}\n`)
-  const summary = config.socials.map((link) => `${link.id ?? '?'}:${link.iconSlug ?? 'none'}`).join(', ')
-  console.log(`site icons: ${summary}`)
-}
-
 const invokedDirectly = process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href
 
 if (invokedDirectly) {
-  if (process.argv.includes('--migrate')) await migrateStdin()
-  else refreshSeed()
+  if (!process.argv.includes('--migrate')) {
+    throw new Error('Pass --migrate and a site document on stdin')
+  }
+  await migrateStdin()
 }
