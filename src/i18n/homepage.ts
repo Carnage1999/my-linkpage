@@ -23,6 +23,14 @@ export const PUBLIC_KEYS = [
   'darkMode',
   'skipToContent',
   'opensInNewTab',
+  'profilesOne',
+  'profilesFew',
+  'profilesMany',
+  'profilesOther',
+  'loadingLinks',
+  'loadError',
+  'reload',
+  'emptyLinks',
 ] as const
 
 export type PublicKey = (typeof PUBLIC_KEYS)[number]
@@ -56,6 +64,14 @@ export const KEY_LIMIT: Record<PublicKey, number> = {
   darkMode: 40,
   skipToContent: 80,
   opensInNewTab: 80,
+  profilesOne: 40,
+  profilesFew: 40,
+  profilesMany: 40,
+  profilesOther: 40,
+  loadingLinks: 80,
+  loadError: 120,
+  reload: 40,
+  emptyLinks: 120,
 }
 
 export interface HomepageLanguage {
@@ -98,7 +114,8 @@ export function canonicalLocale(value: string): string | null {
   if (!language || !/^[A-Za-z]{2,3}$/.test(language)) return null
   const out = [language.toLowerCase()]
   for (const part of rest) {
-    if (/^[A-Za-z]{4}$/.test(part)) out.push(`${part[0]?.toUpperCase() ?? ''}${part.slice(1).toLowerCase()}`)
+    if (/^[A-Za-z]{4}$/.test(part))
+      out.push(`${part[0]?.toUpperCase() ?? ''}${part.slice(1).toLowerCase()}`)
     else if (/^[A-Za-z]{2}$/.test(part)) out.push(part.toUpperCase())
     else if (/^\d{3}$/.test(part)) out.push(part)
     else return null
@@ -116,7 +133,10 @@ export function seedTextsFor(code: string): HomepageTexts {
  * Returns null when nothing enabled matches, so detection can try the next source.
  * Every code uses the same two steps: the full tag, then the primary subtag.
  */
-export function matchEnabled(language: string | undefined, enabled: readonly string[]): string | null {
+export function matchEnabled(
+  language: string | undefined,
+  enabled: readonly string[]
+): string | null {
   if (!language) return null
   const lower = language.toLowerCase().replaceAll('_', '-')
   const exact = enabled.find((code) => code.toLowerCase() === lower)
@@ -131,17 +151,27 @@ export function matchEnabled(language: string | undefined, enabled: readonly str
   )
 }
 
-export function mapDetected(language: string | undefined, enabled: readonly string[], fallback: string): string {
+export function mapDetected(
+  language: string | undefined,
+  enabled: readonly string[],
+  fallback: string
+): string {
   return matchEnabled(language, enabled) ?? fallback
 }
 
 export function fallbackCode(i18n: HomepageI18n): string {
   const codes = i18n.languages.map((language) => language.code)
-  return codes.includes(i18n.fallback) ? i18n.fallback : (codes[0] ?? i18n.fallback)
+  return codes.includes(i18n.fallback)
+    ? i18n.fallback
+    : (codes[0] ?? i18n.fallback)
 }
 
 /** Saved line, then the configured default language, then that language's seed. The same steps for every code. */
-export function homepageText(i18n: HomepageI18n, code: string, key: PublicKey): string {
+export function homepageText(
+  i18n: HomepageI18n,
+  code: string,
+  key: PublicKey
+): string {
   const fallback = fallbackCode(i18n)
   const saved = i18n.texts[code]?.[key]?.trim()
   if (saved) return saved
@@ -156,7 +186,10 @@ export function homepageText(i18n: HomepageI18n, code: string, key: PublicKey): 
 }
 
 /** Share-image line. It is the requested language's subtitle, then the default language. */
-export function shareSubtitle(input: { requested: string | null; i18n: HomepageI18n }): string {
+export function shareSubtitle(input: {
+  requested: string | null
+  i18n: HomepageI18n
+}): string {
   const fallback = fallbackCode(input.i18n)
   const requested = input.requested ? canonicalLocale(input.requested) : null
   const codes = input.i18n.languages.map((language) => language.code)

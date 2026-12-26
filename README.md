@@ -13,14 +13,14 @@ A multilingual link-in-bio page built with React, Vite, TypeScript, and Tailwind
 - **Dynamic OG image** — serverless endpoint (`/api/og`) generates a 1200×630 social preview at request time using Web Standard APIs, always reflecting the latest config
 - **Multilingual** — EN / RU / ZH-TW with automatic browser language detection (Simplified Chinese → Traditional Chinese)
 - **Dark / light mode** — follows system preference; user toggle persists via `localStorage`
-- **Animations** — Motion entrance transitions with `prefers-reduced-motion` support
-- **Self-hosted fonts** — Manrope & Space Grotesk variable fonts via `@fontsource-variable`
+- **Motion** — editorial micro-interactions (row hover, press, language menu) with `prefers-reduced-motion` support. The dashboard chart still uses Motion
+- **Self-hosted fonts** — IBM Plex Serif and IBM Plex Sans via `@fontsource` (Latin and Cyrillic). CJK uses the visitor's installed faces
 - **Analytics** — Upstash, GoatCounter, Cloudflare Web Analytics, or Umami on `/manage`. Click recording uses Upstash Redis and does not depend on the analytics script.
 - **SEO** — dynamic meta/OG/Twitter tags, JSON-LD Person schema, hreflang, canonical link
 - **Accessibility** — skip link, semantic HTML, ARIA labels, `aria-live` feedback, WCAG contrast; dedicated axe-core audit in E2E
 - **Error boundary** — top-level crash fallback with reload button
 - **Clipboard fallback** — `navigator.clipboard` with `execCommand` fallback
-- **Performance** — LazyMotion tree-shaking, Vite manual chunk splitting
+- **Performance** — Vite manual chunk splitting. Motion stays on the dashboard chart only
 - **Testing** — Vitest + Testing Library unit tests; Playwright E2E (Chromium, Firefox, WebKit) + axe-core accessibility audit
 - **CI/CD** — GitHub Actions two-stage pipeline: lint → typecheck → test → build, then E2E & accessibility tests
 - **Code quality** — TypeScript 6 strict mode, ESLint 10, Prettier, `pnpm check` pipeline
@@ -39,7 +39,7 @@ A multilingual link-in-bio page built with React, Vite, TypeScript, and Tailwind
 | Icons | simple-icons 16 (full set, path stored at save) |
 | OG image | satori, @resvg/resvg-js (build-time + serverless) |
 | Stats backend | Upstash Redis (REST API, no SDK) |
-| Fonts | @fontsource-variable (Manrope, Space Grotesk) |
+| Fonts | @fontsource (IBM Plex Serif, IBM Plex Sans) |
 | Testing | Vitest 5, Testing Library, Playwright, axe-core |
 | Linting | ESLint 10, Prettier |
 | Package manager | pnpm 12 (pinned as `pnpm@12.30.1` in `packageManager`) |
