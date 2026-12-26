@@ -6,10 +6,9 @@ allowBuilds:
 # 3 days. The lockfile is older than this window, so a frozen install still resolves.
 minimumReleaseAge: 4320
 
-# typescript stays on 6.0.3. typescript-eslint@8.76.0, the newest release,
+# typescript stays on 6.0.3. typescript-eslint@8.77.0, the newest release,
 # peers `typescript >=4.8.4 <6.1.0`. There is no stable TypeScript 6.1.
-# TypeScript 7.0.2 is the newest 7.x outside this age window, and 7.1.2 is
-# latest; neither satisfies that peer range.
+# TypeScript 7.1.2 is latest; it does not satisfy that peer range.
 #
 # happy-dom is an optional peer of Vitest. Tests run in jsdom, and the
 # happy-dom 20.x line has unpatched RCE and SSRF advisories.
