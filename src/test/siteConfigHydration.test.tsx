@@ -2,6 +2,8 @@ import { render, renderHook, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { siteDocument } from './fixtures/siteDocument'
 import App from '../App'
+import { DEFAULT_HOMEPAGE_I18N } from '../i18n/homepage'
+import { DEFAULT_SITE } from '../siteConfig'
 import {
   invalidateSiteConfig,
   replaceSiteConfig,
@@ -77,6 +79,51 @@ describe('site config hydration', () => {
         (node) => node.textContent
       )
     ).toEqual(['GitHub', 'Bluesky', 'Telegram', 'X', 'Line', 'LinkedIn'])
+  })
+
+  it('falls back when cached i18n languages or site metadata are malformed', () => {
+    localStorage.setItem(
+      SITE_CONFIG_CACHE_KEY,
+      JSON.stringify({
+        schema: 1,
+        etag: '"site-bad"',
+        document: {
+          ...siteDocument,
+          site: 'not-an-object',
+          i18n: { languages: [null] },
+        },
+      })
+    )
+    expect(() => restoreSiteConfig()).not.toThrow()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => undefined))
+    )
+    const { result } = renderHook(() => useSiteConfig())
+    expect(result.current.site).toEqual(DEFAULT_SITE)
+    expect(result.current.i18n.languages).toEqual(DEFAULT_HOMEPAGE_I18N.languages)
+    expect(result.current.socials.map((link) => link.id)).toEqual(
+      siteDocument.socials.map((link) => link.id)
+    )
+  })
+
+  it('falls back when the live document has malformed i18n languages or site metadata', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        jsonResponse({
+          ...siteDocument,
+          site: ['not-an-object'],
+          i18n: { languages: [null, { label: 'English' }] },
+        })
+      )
+    )
+    invalidateSiteConfig()
+    const { result } = renderHook(() => useSiteConfig())
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.site).toEqual(DEFAULT_SITE)
+    expect(result.current.i18n.languages).toEqual(DEFAULT_HOMEPAGE_I18N.languages)
+    expect(result.current.error).toBeNull()
   })
 
   it('ignores a corrupt cache and stays pending', () => {

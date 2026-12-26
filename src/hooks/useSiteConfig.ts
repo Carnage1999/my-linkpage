@@ -1,6 +1,10 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { EMPTY_SCRIPTS, type ScriptBundle } from '../analytics/types'
-import { DEFAULT_HOMEPAGE_I18N, type HomepageI18n } from '../i18n/homepage'
+import {
+  DEFAULT_HOMEPAGE_I18N,
+  type HomepageI18n,
+  type HomepageLanguage,
+} from '../i18n/homepage'
 import { safeAvatarUrl } from '../lib/safeAvatarUrl'
 import {
   safeLinkUrl,
@@ -62,20 +66,35 @@ function sanitizeScripts(bundle: ScriptBundle): ScriptBundle {
   }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
+function isLanguage(value: unknown): value is HomepageLanguage {
+  if (!isRecord(value)) return false
+  return (
+    typeof value.code === 'string' &&
+    value.code.length > 0 &&
+    typeof value.label === 'string' &&
+    typeof value.shortLabel === 'string'
+  )
+}
+
 function readI18n(value: unknown): HomepageI18n {
-  if (!value || typeof value !== 'object' || Array.isArray(value))
-    return structuredClone(DEFAULT_HOMEPAGE_I18N)
-  const body = value as Partial<HomepageI18n>
-  if (!Array.isArray(body.languages) || body.languages.length === 0)
-    return structuredClone(DEFAULT_HOMEPAGE_I18N)
+  if (!isRecord(value)) return structuredClone(DEFAULT_HOMEPAGE_I18N)
+  const languages = Array.isArray(value.languages)
+    ? value.languages.filter(isLanguage)
+    : []
+  const first = languages[0]
+  if (!first) return structuredClone(DEFAULT_HOMEPAGE_I18N)
+  const texts = isRecord(value.texts)
+    ? (value.texts as HomepageI18n['texts'])
+    : {}
   return {
-    languages: body.languages,
-    fallback:
-      typeof body.fallback === 'string'
-        ? body.fallback
-        : body.languages[0].code,
-    detect: body.detect !== false,
-    texts: body.texts ?? {},
+    languages,
+    fallback: typeof value.fallback === 'string' ? value.fallback : first.code,
+    detect: value.detect !== false,
+    texts,
   }
 }
 
@@ -91,7 +110,10 @@ function fromConfig(
   return {
     loading: false,
     error: null,
-    site: { ...DEFAULT_SITE, ...data.site },
+    site: {
+      ...DEFAULT_SITE,
+      ...(isRecord(data.site) ? data.site : {}),
+    },
     profile: {
       avatar: safeAvatarUrl(data.profile?.avatar || DEFAULT_PROFILE.avatar),
     },

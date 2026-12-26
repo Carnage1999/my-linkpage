@@ -1,5 +1,7 @@
 import type { ScriptBundle } from './analytics/types'
 import type { HomepageI18n } from './i18n/homepage'
+import { DEFAULT_AVATAR, safeAvatarUrl } from './lib/safeAvatarUrl'
+import { safeLinkUrl } from './lib/safeUrl'
 import type { SiteConfig } from './siteConfig'
 
 export const SITE_CONFIG_CACHE_KEY = 'siteConfig'
@@ -26,14 +28,21 @@ function isSocial(value: unknown): boolean {
   return (
     typeof value.id === 'string' &&
     typeof value.label === 'string' &&
-    typeof value.url === 'string'
+    typeof value.url === 'string' &&
+    safeLinkUrl(value.url) !== null
   )
+}
+
+function isCachedAvatar(value: unknown): boolean {
+  if (typeof value !== 'string') return false
+  const safe = safeAvatarUrl(value)
+  return safe !== DEFAULT_AVATAR || value.trim() === DEFAULT_AVATAR
 }
 
 function readDocument(value: unknown): CachedSiteDocument | null {
   if (!isRecord(value) || !isRecord(value.profile) || !Array.isArray(value.socials))
     return null
-  if (typeof value.profile.avatar !== 'string') return null
+  if (!isCachedAvatar(value.profile.avatar)) return null
   if (!value.socials.every(isSocial)) return null
   return value as unknown as CachedSiteDocument
 }
