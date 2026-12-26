@@ -81,6 +81,34 @@ describe('api sentry wrapper', () => {
     expect(String(initArg.body)).not.toContain('secret')
   })
 
+  it('redacts runtime secrets that appear in an Edge exception message', async () => {
+    process.env.SENTRY_DSN = 'https://public@o0.ingest.us.sentry.io/1'
+    process.env.STATS_PASSWORD = 'runtime-stats-password'
+    process.env.STATS_SECRET = 'runtime-stats-secret-value-32chars'
+    process.env.STATS_SECRET_PREVIOUS = 'runtime-previous-secret-32chars'
+    const { withSentry, resetApiSentryForTests } =
+      await import('../../api/_sentry')
+    resetApiSentryForTests()
+    const handler = vi.fn(async () => {
+      throw new Error(
+        `boom ${process.env.STATS_PASSWORD} ${process.env.STATS_SECRET} ${process.env.STATS_SECRET_PREVIOUS}`
+      )
+    })
+    await expect(
+      withSentry(handler)(new Request('https://link.example/api/stats/data'))
+    ).rejects.toThrow(/boom/)
+    const [, initArg] = (fetch as unknown as ReturnType<typeof vi.fn>).mock
+      .calls[0] as [string, RequestInit]
+    const payload = String(initArg.body)
+    expect(payload).toContain('[Filtered]')
+    expect(payload).not.toContain('runtime-stats-password')
+    expect(payload).not.toContain('runtime-stats-secret-value-32chars')
+    expect(payload).not.toContain('runtime-previous-secret-32chars')
+    delete process.env.STATS_PASSWORD
+    delete process.env.STATS_SECRET
+    delete process.env.STATS_SECRET_PREVIOUS
+  })
+
   it('captures HTTP 500 responses without changing the body', async () => {
     process.env.SENTRY_DSN = 'https://public@o0.ingest.us.sentry.io/1'
     const { withSentry, resetApiSentryForTests } =
