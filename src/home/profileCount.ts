@@ -29,6 +29,12 @@ export function profileCountText(
   code: string,
   count: number
 ): string {
-  const key = pluralKey(new Intl.PluralRules(code).select(count))
+  let rules: Intl.PluralRules
+  try {
+    rules = new Intl.PluralRules(code)
+  } catch {
+    rules = new Intl.PluralRules('en')
+  }
+  const key = pluralKey(rules.select(count))
   return homepageText(i18n, code, key).replaceAll('{count}', String(count))
 }

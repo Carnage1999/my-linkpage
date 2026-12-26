@@ -271,7 +271,7 @@ export default function App() {
         window.clearTimeout(copyTimeoutRef.current)
       }
 
-      const message = `${String(t('copied'))} ${label}`
+      const message = `${t('copied')} ${label}`
       flushSync(() => setCopyNotice(''))
       setCopiedId(id)
       setCopyNotice(message)
@@ -280,7 +280,7 @@ export default function App() {
         setCopyNotice('')
       }, COPY_FEEDBACK_MS)
     } catch {
-      window.prompt(String(t('copy')), url)
+      window.prompt(t('copy'), url)
     }
   }
 
@@ -297,7 +297,7 @@ export default function App() {
       />
       <div className="page">
         <a href="#social-links" className="skip-link">
-          {String(t('skipToContent'))}
+          {t('skipToContent')}
         </a>
         <main className="shell" aria-labelledby="profile-title">
           <div className="utility">
@@ -306,7 +306,7 @@ export default function App() {
               <LanguageMenu
                 languages={languages}
                 value={activeLanguage.code}
-                label={String(t('language'))}
+                label={t('language')}
                 onChange={changeLanguage}
               />
               <Switch
@@ -314,7 +314,7 @@ export default function App() {
                 onChange={changeTheme}
                 className="theme-button press"
               >
-                <span className="sr-only">{String(t('theme'))}</span>
+                <span className="sr-only">{t('theme')}</span>
                 {isDark ? <MoonIcon /> : <SunIcon />}
               </Switch>
             </div>
@@ -323,7 +323,7 @@ export default function App() {
           <header className="profile">
             <img
               src={safeAvatarUrl(profile.avatar)}
-              alt={String(t('avatarAlt'))}
+              alt={t('avatarAlt')}
               width={72}
               height={72}
               loading="eager"
@@ -332,16 +332,16 @@ export default function App() {
             />
             <div className="profile-text">
               <h1 className="profile-title" id="profile-title">
-                {String(t('title'))}
+                {t('title')}
               </h1>
-              <p className="bio">{String(t('intro'))}</p>
+              <p className="bio">{t('intro')}</p>
             </div>
           </header>
 
           <section className="links-section" aria-labelledby="links-heading">
             <div className="section-head">
               <h2 className="section-title" id="links-heading">
-                {String(t('subtitle'))}
+                {t('subtitle')}
               </h2>
               <p className="count">
                 {profileCountText(
@@ -355,13 +355,13 @@ export default function App() {
             <ul
               className="link-list"
               id="social-links"
-              aria-label={String(t('subtitle'))}
+              aria-label={t('subtitle')}
               data-state={listStatus}
               aria-busy={listStatus === 'loading'}
             >
               {listStatus === 'loading' ? (
                 <>
-                  <li className="sr-only">{String(t('loadingLinks'))}</li>
+                  <li className="sr-only">{t('loadingLinks')}</li>
                   {[0, 1, 2].map((row) => (
                     <li className="skeleton-row" key={row}>
                       <span className="skeleton-icon" />
@@ -376,20 +376,20 @@ export default function App() {
 
               {listStatus === 'error' ? (
                 <li className="link-state">
-                  <p role="alert">{String(t('loadError'))}</p>
+                  <p role="alert">{t('loadError')}</p>
                   <button
                     type="button"
                     className="reload-button press"
                     onClick={() => retrySiteConfig()}
                   >
-                    {String(t('reload'))}
+                    {t('reload')}
                   </button>
                 </li>
               ) : null}
 
               {listStatus === 'empty' ? (
                 <li className="link-state">
-                  <p>{String(t('emptyLinks'))}</p>
+                  <p>{t('emptyLinks')}</p>
                 </li>
               ) : null}
 
@@ -422,7 +422,7 @@ export default function App() {
                                 {formatHandle(href)}
                               </span>
                               <span className="sr-only">
-                                ({String(t('opensInNewTab'))})
+                                ({t('opensInNewTab')})
                               </span>
                             </span>
                           </a>
@@ -449,11 +449,11 @@ export default function App() {
                                 void copyLink(href, social.id, social.label)
                             }}
                             disabled={!href}
-                            aria-label={`${copied ? String(t('copied')) : String(t('copy'))} ${social.label}`}
+                            aria-label={`${copied ? t('copied') : t('copy')} ${social.label}`}
                           >
                             {copied ? <CheckIcon /> : <CopyIcon />}
                             <span className="copy-label">
-                              {copied ? String(t('copied')) : String(t('copy'))}
+                              {copied ? t('copied') : t('copy')}
                             </span>
                           </button>
                           <span className="ext-arrow">
@@ -473,9 +473,9 @@ export default function App() {
           <footer className="footer">
             <p>
               <span className="built-with" aria-hidden="true">
-                <BuiltWith text={String(t('builtWith'))} />
+                <BuiltWith text={t('builtWith')} />
               </span>
-              <span className="sr-only">{String(t('builtWithLabel'))}</span>
+              <span className="sr-only">{t('builtWithLabel')}</span>
             </p>
             <p className="author">{site.name}</p>
           </footer>

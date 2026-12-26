@@ -110,14 +110,15 @@ test.describe('editorial layout', () => {
     const listbox = page.getByRole('listbox')
     await expect(listbox).toBeVisible()
     await page.keyboard.press('End')
-    const lastId = await listbox.getAttribute('aria-activedescendant')
+    const lastId = await trigger.getAttribute('aria-activedescendant')
     expect(lastId).toBeTruthy()
+    await expect(listbox).not.toHaveAttribute('aria-activedescendant')
     await expect(page.locator(`[id="${lastId}"]`)).toContainText('正體中文')
     await page.keyboard.press('Home')
-    const firstId = await listbox.getAttribute('aria-activedescendant')
+    const firstId = await trigger.getAttribute('aria-activedescendant')
     await expect(page.locator(`[id="${firstId}"]`)).toContainText('English')
     await page.keyboard.press('ArrowDown')
-    const nextId = await listbox.getAttribute('aria-activedescendant')
+    const nextId = await trigger.getAttribute('aria-activedescendant')
     expect(nextId).not.toBe(firstId)
     await page.keyboard.press('Escape')
     await expect(listbox).toBeHidden()
@@ -130,6 +131,40 @@ test.describe('editorial layout', () => {
     await expect(page.getByRole('listbox')).toBeVisible()
     await page.locator('h1').click()
     await expect(page.getByRole('listbox')).toBeHidden()
+  })
+
+  test('an opened language option uses lang-option and a 44px target', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.getByRole('button', { name: /language/i }).click()
+    const menu = page.getByRole('listbox')
+    await expect(menu).toBeVisible()
+    await expect(menu).not.toHaveAttribute('data-closed')
+    const options = page.getByRole('option')
+    await expect(options).toHaveCount(3)
+    for (let index = 0; index < 3; index += 1) {
+      const option = options.nth(index)
+      await expect(option).toHaveClass(/(?:^|\s)lang-option(?:\s|$)/)
+      const tokens = await option.evaluate((element) => [...element.classList])
+      expect(tokens).toContain('lang-option')
+      expect(tokens.every((token) => !token.includes('lang-optionis-'))).toBe(
+        true
+      )
+      await expect(option).toHaveCSS('min-height', '44px')
+      await expect
+        .poll(async () => {
+          const box = await option.boundingBox()
+          return Math.round(box?.height ?? 0)
+        })
+        .toBeGreaterThanOrEqual(44)
+    }
+    await expect(page.getByRole('option', { name: 'English' })).toHaveClass(
+      /(?:^|\s)is-selected(?:\s|$)/
+    )
+    await expect(page.getByRole('option', { name: 'English' })).toHaveClass(
+      /(?:^|\s)is-active(?:\s|$)/
+    )
   })
 
   test('rapid language clicks stay interruptible', async ({ page }) => {

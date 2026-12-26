@@ -75,6 +75,34 @@ describe('editorial states', () => {
     }
   })
 
+  it('clears the copied timer when the page unmounts', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      writable: true,
+      configurable: true,
+    })
+    vi.useFakeTimers()
+    const clearSpy = vi.spyOn(window, 'clearTimeout')
+    try {
+      const { unmount } = render(<App />)
+      const copyGithub = screen.getByRole('button', { name: /Copy GitHub/i })
+      await act(async () => {
+        fireEvent.click(copyGithub)
+      })
+      expect(within(copyGithub).getByText('Copied')).toBeInTheDocument()
+      const callsBeforeUnmount = clearSpy.mock.calls.length
+      unmount()
+      expect(clearSpy.mock.calls.length).toBeGreaterThan(callsBeforeUnmount)
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1800)
+      })
+    } finally {
+      clearSpy.mockRestore()
+      vi.useRealTimers()
+    }
+  })
+
   it('shows a static skeleton while an empty page reloads', () => {
     replaceSiteConfig(emptyConfig)
     vi.stubGlobal(

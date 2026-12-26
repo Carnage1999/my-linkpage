@@ -152,6 +152,7 @@
   cursor: pointer;
 }
 
+.lang-option:hover,
 .lang-option.is-active {
   background: var(--bg-surface-hover);
 }
@@ -500,6 +501,7 @@
   .theme-button:hover,
   .reload-button:hover,
   .copy-button:hover:not(:disabled):not([data-copied='true']) {
+    border-color: var(--border);
     background: var(--bg-control-hover);
   }
 

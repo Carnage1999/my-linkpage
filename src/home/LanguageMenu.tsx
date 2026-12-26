@@ -172,6 +172,7 @@ export function LanguageMenu({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={present ? menuId : undefined}
+        aria-activedescendant={open ? activeOptionId : undefined}
         onClick={toggleMenu}
         onKeyDown={onButtonKeyDown}
       >
@@ -185,7 +186,6 @@ export function LanguageMenu({
           className="lang-menu"
           role="listbox"
           aria-label={label}
-          aria-activedescendant={activeOptionId}
           data-closed={shown ? undefined : true}
           data-leave={open ? undefined : true}
           tabIndex={-1}
@@ -198,7 +198,14 @@ export function LanguageMenu({
                 id={`${menuId}-${language.code}`}
                 role="option"
                 aria-selected={selected}
-                className={`lang-option${index === activeIndex ? 'is-active' : ''}${selected ? 'is-selected' : ''}`}
+                className={[
+                  'lang-option',
+                  index === activeIndex && 'is-active',
+                  selected && 'is-selected',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                onMouseEnter={() => setActiveIndex(index)}
                 onClick={() => selectAt(index)}
               >
                 <span>{language.label}</span>

@@ -44,4 +44,13 @@ describe('profileCountText', () => {
     expect(profileCountText(DEFAULT_HOMEPAGE_I18N, 'zh-TW', 6)).toBe('6 個連結')
     expect(profileCountText(DEFAULT_HOMEPAGE_I18N, 'zh-TW', 0)).toBe('0 個連結')
   })
+
+  it('falls back to English plural rules for an invalid locale', () => {
+    expect(profileCountText(DEFAULT_HOMEPAGE_I18N, 'not a locale', 1)).toBe(
+      '1 profile'
+    )
+    expect(profileCountText(DEFAULT_HOMEPAGE_I18N, 'not a locale', 6)).toBe(
+      '6 profiles'
+    )
+  })
 })
