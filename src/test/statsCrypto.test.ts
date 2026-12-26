@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { decryptJson, encryptJson, STATS_SETTINGS_AAD } from '../../api/stats/_crypto'
 import { commitManagedConfig, __resetSettingsCache } from '../../api/stats/_settings'
-import { __resetSiteCache } from '../../api/stats/_site-store'
-import { installMemoryRedis } from './memoryRedis'
-import seedFile from '../../public/siteConfig.json'
 import { validateSiteConfig } from '../../api/stats/_site-schema'
+import { __resetSiteCache } from '../../api/stats/_site-store'
+import { siteDocument as seedFile } from './fixtures/siteDocument'
+import { installMemoryRedis } from './memoryRedis'
 
 const PRIMARY = 'primary-stats-secret-value-32chars'
 const PREVIOUS = 'previous-stats-secret-value-32char'

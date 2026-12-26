@@ -137,13 +137,10 @@ describe('sentry CSP', () => {
 
     const vercelManage = /^\/manage(.*)$/
     const nginxManage = /^\/manage(\/|$)/
-    const apacheManage = /^\/manage(\/|$)/
     for (const path of managePaths) {
       expect(vercelManage.test(path)).toBe(true)
       expect(nginxManage.test(path)).toBe(true)
-      expect(apacheManage.test(path)).toBe(true)
     }
     expect(nginxManage.test('/management')).toBe(false)
-    expect(apacheManage.test('/management')).toBe(false)
   })
 })
