@@ -21,7 +21,7 @@ export function secretKeyMaterial(): string | null {
   return configuredSecret('STATS_SECRET')
 }
 
-export function previousSecretKeyMaterial(): string | null {
+function previousSecretKeyMaterial(): string | null {
   return configuredSecret('STATS_SECRET_PREVIOUS')
 }
 
@@ -96,11 +96,6 @@ export async function decryptJson<T>(payload: string, aad: string = STATS_SETTIN
   const primary = secretKeyMaterial()
   if (!primary) {
     logDecryptFailure('missing_secret')
-    return null
-  }
-  const [ivPart, cipherPart] = payload.split('.')
-  if (!ivPart || !cipherPart || payload.split('.').length !== 2) {
-    logDecryptFailure('invalid_payload')
     return null
   }
   try {

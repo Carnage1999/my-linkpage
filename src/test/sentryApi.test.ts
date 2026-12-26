@@ -148,5 +148,45 @@ describe('api sentry wrapper', () => {
     expect(typeof options.beforeSend).toBe('function')
     expect(captureException).toHaveBeenCalled()
     expect(flush).toHaveBeenCalledWith(2000)
+    expect(init.mock.calls[0]?.[0]).toMatchObject({ tracesSampleRate: 0 })
+  })
+
+  it('passes an AbortSignal to Edge fetch and ignores send timeouts', async () => {
+    process.env.SENTRY_DSN = 'https://public@o0.ingest.us.sentry.io/1'
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        expect(init?.signal).toBeInstanceOf(AbortSignal)
+        throw new DOMException('The operation was aborted.', 'TimeoutError')
+      })
+    )
+    const { withSentry, resetApiSentryForTests } =
+      await import('../../api/_sentry')
+    resetApiSentryForTests()
+    const handler = vi.fn(async () => {
+      throw new Error('edge timeout boom')
+    })
+    await expect(
+      withSentry(handler)(new Request('https://link.example/api/stats/data'))
+    ).rejects.toThrow('edge timeout boom')
+    expect(fetch).toHaveBeenCalled()
+  })
+
+  it('does not flush Node Sentry on HTTP 200 and does flush on 500', async () => {
+    process.env.SENTRY_DSN = 'https://public@o0.ingest.us.sentry.io/1'
+    const { withSentry, resetApiSentryForTests } =
+      await import('../../api/_sentryNode')
+    resetApiSentryForTests()
+    const ok = await withSentry(async () => new Response('ok', { status: 200 }))(
+      new Request('https://link.example/api/og')
+    )
+    expect(ok.status).toBe(200)
+    expect(flush).not.toHaveBeenCalled()
+
+    const failed = await withSentry(
+      async () => new Response('nope', { status: 500 })
+    )(new Request('https://link.example/api/og'))
+    expect(failed.status).toBe(500)
+    expect(flush).toHaveBeenCalledWith(2000)
   })
 })

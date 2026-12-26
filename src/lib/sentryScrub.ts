@@ -234,7 +234,9 @@ export function scrubEvent<T>(event: T, secrets: readonly string[] = []): T {
             typeof entry.value === 'string'
               ? redactString(entry.value, secrets)
               : entry.value,
-          stacktrace: scrubStacktrace(entry.stacktrace, secrets),
+          ...('stacktrace' in entry
+            ? { stacktrace: scrubStacktrace(entry.stacktrace, secrets) }
+            : {}),
         }
       }),
     }
