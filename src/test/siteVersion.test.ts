@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import seedFile from '../../public/siteConfig.json'
+import { siteDocument as seedFile } from './fixtures/siteDocument'
 import handler from '../../api/site-config'
 import settingsHandler from '../../api/stats/settings'
 import { __resetSettingsCache } from '../../api/stats/_settings'

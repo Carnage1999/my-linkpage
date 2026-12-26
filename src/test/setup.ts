@@ -1,23 +1,9 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, vi } from 'vitest'
-import seedFile from '../../public/siteConfig.json'
-import { invalidateSiteConfig } from '../hooks/useSiteConfig'
-
-const seed = seedFile as {
-  socials: Array<{ id: string; label: string; url: string; iconSlug: string; iconPath: string }>
-}
-
-const TEST_SITE_CONFIG = {
-  site: {
-    name: 'Han-che Wang',
-    domain: 'link.w1999.me',
-    twitterHandle: '@wang_hanzhe',
-  },
-  profile: { avatar: '/avatar.jpg' },
-  analytics: null,
-  socials: seed.socials,
-}
+import { siteDocument } from './fixtures/siteDocument'
+import { invalidateSiteConfig, restoreSiteConfig } from '../hooks/useSiteConfig'
+import { writeSiteConfigCache } from '../siteConfigCache'
 
 // jsdom doesn't provide localStorage without a valid --localstorage-file
 function ensureLocalStorage() {
@@ -65,13 +51,17 @@ beforeAll(() => {
 
 beforeEach(() => {
   invalidateSiteConfig()
+  writeSiteConfigCache(siteDocument, '"site-seed"')
+  restoreSiteConfig()
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string) => {
-      if (url === '/siteConfig.json') {
+      if (String(url).startsWith('/api/site-config')) {
         return Promise.resolve({
           ok: true,
-          json: () => Promise.resolve(TEST_SITE_CONFIG),
+          status: 200,
+          headers: { get: () => '"site-seed"' },
+          json: () => Promise.resolve(siteDocument),
         })
       }
       return Promise.resolve({ ok: false, status: 404 })

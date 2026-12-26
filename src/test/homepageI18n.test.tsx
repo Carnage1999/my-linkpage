@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import seedFile from '../../public/siteConfig.json'
+import { siteDocument as seedFile } from './fixtures/siteDocument'
 import { validateSiteConfig } from '../../api/stats/_site-schema'
 import { SEO } from '../components/SEO'
 import App from '../App'
@@ -55,10 +55,10 @@ describe('homepage languages', () => {
       8,
     )
     expect(saved.i18n).not.toHaveProperty('overrides')
-    expect(saved.i18n.texts.en?.title).toBe("Hi, I'm Wang")
-    expect(saved.i18n.texts.en?.pageTitle).toBe('Wang — Link Page')
-    expect(saved.i18n.texts['zh-TW']?.title).toBe('嗨，我是 Wang')
-    expect(saved.i18n.texts.ru?.title).toBe('Привет, я Wang')
+    expect(saved.i18n.texts.en?.title).toBe('Links')
+    expect(saved.i18n.texts.en?.pageTitle).toBe('Link Page')
+    expect(saved.i18n.texts['zh-TW']?.title).toBe('連結')
+    expect(saved.i18n.texts.ru?.title).toBe('Ссылки')
   })
 
   it('keeps an edited line and fills the rest from the seed', () => {
@@ -76,15 +76,15 @@ describe('homepage languages', () => {
       9,
     )
     expect(saved.i18n.texts.en?.title).toBe('Hello there')
-    expect(saved.i18n.texts.en?.pageTitle).toBe('Wang — Link Page')
-    expect(saved.i18n.texts.en?.intro).toBe('I am Han-che Wang.')
+    expect(saved.i18n.texts.en?.pageTitle).toBe('Link Page')
+    expect(saved.i18n.texts.en?.intro).toBe('A short introduction.')
     expect(saved.i18n).not.toHaveProperty('overrides')
   })
 
   it('fills the default languages when a saved document has none', () => {
     const saved = validateSiteConfig(baseSite, 3)
     expect(saved.i18n.languages.map((language) => language.code)).toEqual(['en', 'ru', 'zh-TW'])
-    expect(saved.i18n.texts.en?.title).toBe("Hi, I'm Wang")
+    expect(saved.i18n.texts.en?.title).toBe('Links')
     expect(saved.i18n.detect).toBe(true)
   })
 

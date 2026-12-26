@@ -3,8 +3,6 @@
  * A missing line uses the default language. There is no locale JSON file.
  */
 
-import seedFile from '../../public/siteConfig.json'
-
 export const PUBLIC_KEYS = [
   'pageTitle',
   'title',
@@ -89,13 +87,109 @@ export interface HomepageI18n {
   texts: Record<string, HomepageTexts>
 }
 
-const seedI18n = (seedFile as { i18n: HomepageI18n }).i18n
-
 export const DEFAULT_HOMEPAGE_I18N: HomepageI18n = {
-  languages: seedI18n.languages.map((language) => ({ ...language })),
-  fallback: seedI18n.fallback,
-  detect: seedI18n.detect,
-  texts: structuredClone(seedI18n.texts),
+  "languages": [
+    {
+      "code": "en",
+      "label": "English",
+      "shortLabel": "EN"
+    },
+    {
+      "code": "ru",
+      "label": "Русский",
+      "shortLabel": "РУ"
+    },
+    {
+      "code": "zh-TW",
+      "label": "正體中文",
+      "shortLabel": "國"
+    }
+  ],
+  "fallback": "en",
+  "detect": true,
+  "texts": {
+    "en": {
+      "title": "Links",
+      "subtitle": "Links & socials",
+      "aboutMe": "About me",
+      "intro": "A short introduction.",
+      "visit": "Visit",
+      "copy": "Copy",
+      "copied": "Copied",
+      "language": "Language",
+      "theme": "Theme",
+      "lightMode": "Light mode",
+      "darkMode": "Dark mode",
+      "builtWith": "Built with ♥",
+      "builtWithLabel": "Built with love",
+      "avatarAlt": "Profile photo",
+      "skipToContent": "Skip to content",
+      "opensInNewTab": "opens in new tab",
+      "pageTitle": "Link Page",
+      "profilesOne": "{count} profile",
+      "profilesFew": "{count} profiles",
+      "profilesMany": "{count} profiles",
+      "profilesOther": "{count} profiles",
+      "loadingLinks": "Loading links",
+      "loadError": "Couldn't load links.",
+      "reload": "Reload",
+      "emptyLinks": "No links yet."
+    },
+    "ru": {
+      "title": "Ссылки",
+      "subtitle": "Ссылки и соцсети",
+      "aboutMe": "Обо мне",
+      "intro": "Короткое описание.",
+      "visit": "Перейти",
+      "copy": "Копировать",
+      "copied": "Скопировано",
+      "language": "Язык",
+      "theme": "Тема",
+      "lightMode": "Светлая тема",
+      "darkMode": "Тёмная тема",
+      "builtWith": "Сделано с ♥",
+      "builtWithLabel": "Сделано с любовью",
+      "avatarAlt": "Фото профиля",
+      "skipToContent": "Перейти к содержимому",
+      "opensInNewTab": "открывается в новой вкладке",
+      "pageTitle": "Страница ссылок",
+      "profilesOne": "{count} профиль",
+      "profilesFew": "{count} профиля",
+      "profilesMany": "{count} профилей",
+      "profilesOther": "{count} профилей",
+      "loadingLinks": "Загрузка ссылок",
+      "loadError": "Не удалось загрузить ссылки.",
+      "reload": "Обновить",
+      "emptyLinks": "Ссылок пока нет."
+    },
+    "zh-TW": {
+      "title": "連結",
+      "subtitle": "社群與連結",
+      "aboutMe": "關於我",
+      "intro": "簡短介紹。",
+      "visit": "前往",
+      "copy": "複製",
+      "copied": "已複製",
+      "language": "語言",
+      "theme": "主題",
+      "lightMode": "淺色模式",
+      "darkMode": "深色模式",
+      "builtWith": "使用 ♥ 建置",
+      "builtWithLabel": "用愛建置",
+      "avatarAlt": "個人照片",
+      "skipToContent": "跳到主要內容",
+      "opensInNewTab": "在新分頁中開啟",
+      "pageTitle": "連結頁面",
+      "profilesOne": "{count} 個連結",
+      "profilesFew": "{count} 個連結",
+      "profilesMany": "{count} 個連結",
+      "profilesOther": "{count} 個連結",
+      "loadingLinks": "正在載入連結",
+      "loadError": "無法載入連結。",
+      "reload": "重新載入",
+      "emptyLinks": "還沒有連結。"
+    }
+  }
 }
 
 const BCP47 = /^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|\d{3}))?$/
@@ -125,7 +219,7 @@ export function canonicalLocale(value: string): string | null {
 }
 
 export function seedTextsFor(code: string): HomepageTexts {
-  return { ...(seedI18n.texts[code] ?? {}) }
+  return { ...(DEFAULT_HOMEPAGE_I18N.texts[code] ?? {}) }
 }
 
 /**

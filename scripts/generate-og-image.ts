@@ -6,23 +6,19 @@
  * Output: public/og-image.png  (1200 × 630)
  */
 
-import { readFileSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Resvg } from '@resvg/resvg-js'
 import satori from 'satori'
+import { DEFAULT_HOMEPAGE_I18N } from '../src/i18n/homepage'
+import { BLANK_SITE_DOCUMENT } from '../src/siteConfig'
 
-// ─── Config (read from siteConfig.json at build time) ────
+// ─── Generic static fallback. Live shares use /api/og and Redis. ─
 const ROOT = join(import.meta.dirname, '..')
-const configRaw = readFileSync(join(ROOT, 'public/siteConfig.json'), 'utf-8')
-const config = JSON.parse(configRaw) as {
-  site?: { name: string; domain: string }
-  i18n?: { texts?: { en?: { subtitle?: string } } }
-  socials: { label: string }[]
-}
-const NAME = config.site?.name ?? 'Han-che Wang'
-const TAGLINE = config.i18n?.texts?.en?.subtitle ?? 'Links & socials'
-const DOMAIN = config.site?.domain ?? 'link.w1999.me'
-const SOCIALS = config.socials.map((s) => s.label)
+const NAME = BLANK_SITE_DOCUMENT.site.name
+const TAGLINE = DEFAULT_HOMEPAGE_I18N.texts.en?.subtitle ?? 'Links & socials'
+const DOMAIN = BLANK_SITE_DOCUMENT.site.domain
+const SOCIALS: string[] = []
 
 // ─── Fonts (Google Fonts API returns TTF when asked) ─────
 

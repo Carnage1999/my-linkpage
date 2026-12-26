@@ -5,6 +5,7 @@ import { SITE_BROWSER_CACHE, SITE_CACHE_TAG, SITE_CDN_CACHE, etagMatches, public
 import { __resetSiteCache } from '../../api/stats/_site-store'
 import { __resetScriptCache } from '../../api/stats/scripts'
 import { installMemoryRedis } from './memoryRedis'
+import { siteDocument } from './fixtures/siteDocument'
 
 const REQUEST_CONTEXT = Symbol.for('@vercel/request-context')
 
@@ -43,7 +44,7 @@ describe('site config CDN cache', () => {
     expect(sources).toContain('/manage(.*)')
   })
 
-  it('sends the seed with no-store when Redis is not configured', async () => {
+  it('sends the blank site with no-store when Redis is not configured', async () => {
     delete process.env.UPSTASH_REDIS_REST_URL
     delete process.env.UPSTASH_REDIS_REST_TOKEN
     __resetSiteCache()
@@ -54,29 +55,26 @@ describe('site config CDN cache', () => {
     expect(response.headers.get('Vercel-CDN-Cache-Control')).toBeNull()
     expect(response.headers.get('Vercel-Cache-Tag')).toBeNull()
     const body = (await response.json()) as {
-      socials: Array<{ id: string; iconSlug?: string; iconPath?: string }>
+      site: { name: string; domain: string; twitterHandle?: string }
+      socials: Array<{ id: string }>
       scripts: Record<string, unknown>
-      i18n: { texts: Record<string, { title?: string }>; languages: Array<{ code: string }> }
+      i18n: { texts: Record<string, { title?: string; intro?: string }>; languages: Array<{ code: string }> }
     }
-    expect(body.socials).toHaveLength(6)
-    for (const link of body.socials) {
-      expect(link.iconSlug).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
-      expect(link.iconPath?.length).toBeGreaterThan(20)
-    }
-    const github = body.socials.find((link) => link.id === 'github')
-    expect(github?.iconSlug).toBe('github')
-    const linkedin = body.socials.find((link) => link.id === 'linkedin')
-    expect(linkedin?.iconSlug).toBe('linkedin')
+    expect(body.socials).toEqual([])
+    expect(body.site).toEqual({ name: 'Link Page', domain: 'example.com' })
+    expect(body.site.twitterHandle).toBeUndefined()
+    expect(JSON.stringify(body)).not.toMatch(/Han-che|github|bluesky|telegram|linkedin|link\.w1999\.me/i)
     expect(body.scripts).not.toHaveProperty('plausible')
     expect(body.i18n).not.toHaveProperty('overrides')
-    expect(body.i18n.texts.en?.title).toBe("Hi, I'm Wang")
+    expect(body.i18n.texts.en?.title).toBe('Links')
+    expect(body.i18n.texts.en?.intro).toBe('A short introduction.')
     expect(body.i18n.languages.map((language) => language.code)).toEqual(['en', 'ru', 'zh-TW'])
     expect(JSON.stringify(body).length).toBeLessThan(1_000_000)
   })
 
   it('caches a stored document and ignores a junk query', async () => {
     const redis = installMemoryRedis()
-    const seed = JSON.parse(readFileSync('public/siteConfig.json', 'utf8')) as { version?: number }
+    const seed = siteDocument as { version?: number }
     redis.store.set('site:config', JSON.stringify({ ...seed, version: 31 }))
     const stored = await handler(new Request('https://link.example/api/site-config'))
     expect(stored.status).toBe(200)
@@ -93,7 +91,7 @@ describe('site config CDN cache', () => {
 
   it('answers a sole fresh query with no-store and skips 304', async () => {
     const redis = installMemoryRedis()
-    const seed = JSON.parse(readFileSync('public/siteConfig.json', 'utf8')) as { version?: number }
+    const seed = siteDocument as { version?: number }
     redis.store.set('site:config', JSON.stringify({ ...seed, version: 33 }))
     const fresh = await handler(new Request('https://link.example/api/site-config?fresh=1234567890123'))
     expect(fresh.status).toBe(200)
@@ -120,7 +118,7 @@ describe('site config CDN cache', () => {
     expect(publicCdnHeaders()['Vercel-Cache-Tag']).toBe('preview:site-config')
 
     const redis = installMemoryRedis()
-    const seed = JSON.parse(readFileSync('public/siteConfig.json', 'utf8')) as { version?: number }
+    const seed = siteDocument as { version?: number }
     redis.store.set('preview:site:config', JSON.stringify({ ...seed, version: 31 }))
     const response = await handler(new Request('https://link.example/api/site-config'))
     expect(response.status).toBe(200)
@@ -145,7 +143,7 @@ describe('site config CDN cache', () => {
   // already changes the ETag. This stores a new link list without that bump.
   it('does not answer a changed link list with 304', async () => {
     const redis = installMemoryRedis()
-    const seed = JSON.parse(readFileSync('public/siteConfig.json', 'utf8')) as {
+    const seed = siteDocument as {
       socials: Array<{ id: string; label: string; url: string }>
     }
     redis.store.set('site:config', JSON.stringify({ ...seed, version: 33 }))

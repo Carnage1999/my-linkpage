@@ -2,11 +2,38 @@ import { test, expect, type BrowserContext, type Page, type Request } from '@pla
 import AxeBuilder from '@axe-core/playwright'
 import { cookieHeader } from './requestCookies'
 
+async function waitForAnimations(page: Page) {
+  await page.evaluate(async () => {
+    const frame = () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => resolve())
+      })
+    await frame()
+    await frame()
+    const deadline = performance.now() + 5000
+    while (performance.now() < deadline) {
+      const active = document
+        .getAnimations()
+        .filter((animation) => animation.playState === 'running' || animation.playState === 'pending')
+      if (active.length === 0) return
+      await Promise.all(active.map((animation) => animation.finished.catch(() => undefined)))
+      await frame()
+    }
+    throw new Error('CSS animations did not finish')
+  })
+}
+
+async function waitForHomepageReady(page: Page) {
+  await expect(page.locator('#social-links')).toHaveAttribute('data-state', 'ready')
+  await waitForAnimations(page)
+}
+
 async function resetStorage(page: Page) {
   await page.goto('/')
   await page.evaluate(() => localStorage.clear())
   await page.reload()
   await page.waitForLoadState('domcontentloaded')
+  await waitForHomepageReady(page)
 }
 
 test.describe('Accessibility (axe-core)', () => {
@@ -17,6 +44,7 @@ test.describe('Accessibility (axe-core)', () => {
   test('light mode has no a11y violations', async ({ page }) => {
     // Ensure content is fully rendered
     await expect(page.getByRole('heading', { name: /Hi, I'm Wang/i })).toBeVisible()
+    await waitForHomepageReady(page)
 
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])
@@ -28,6 +56,7 @@ test.describe('Accessibility (axe-core)', () => {
   test('dark mode has no a11y violations', async ({ page }) => {
     await page.getByRole('switch').click()
     await expect(page.locator('html')).toHaveClass(/dark/)
+    await waitForHomepageReady(page)
 
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])
@@ -40,6 +69,8 @@ test.describe('Accessibility (axe-core)', () => {
     await page.getByRole('button', { name: /EN/i }).click()
     await page.getByRole('option', { name: '正體中文' }).click()
     await expect(page.getByText('嗨，我是 Wang')).toBeVisible()
+    await expect(page.locator('.lang-menu')).toHaveCount(0)
+    await waitForHomepageReady(page)
 
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])
@@ -136,6 +167,7 @@ test.describe('Manage accessibility (axe-core)', () => {
     })
     await page.goto('/manage')
     await expect(page.getByRole('heading', { name: 'Admin' })).toBeVisible()
+    await waitForAnimations(page)
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])
       .analyze()
@@ -152,6 +184,7 @@ test.describe('Manage accessibility (axe-core)', () => {
     await page.getByLabel('Password', { exact: true }).fill('correct')
     await page.getByRole('button', { name: 'Sign in' }).click()
     await expect(page.getByRole('tab', { name: 'Overview', selected: true })).toBeVisible()
+    await waitForAnimations(page)
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])
       .analyze()

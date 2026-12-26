@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { __resetResponseCache, handleAuth, handleData, handleRecord } from '../../api/stats/_handlers'
 import { __resetSiteCache } from '../../api/stats/_site-store'
 import { dateKeyInTimeZone } from '../../api/stats/_dates'
+import { siteDocument } from './fixtures/siteDocument'
 
 const calls: Array<{ url: string; body: unknown }> = []
 let authAttempts = 1
@@ -30,6 +31,9 @@ beforeEach(() => {
     vi.fn(async (url: string, init?: RequestInit) => {
       const body = init?.body ? (JSON.parse(String(init.body)) as unknown) : null
       calls.push({ url: String(url), body })
+      if (Array.isArray(body) && body[0] === 'GET' && String(body[1]).includes('site:config')) {
+        return jsonResponse({ result: JSON.stringify({ ...siteDocument, version: 1 }) })
+      }
       if (String(url).endsWith('/pipeline')) {
         const command = (body as string[][])[0]?.[0]
         if (command === 'INCR') {

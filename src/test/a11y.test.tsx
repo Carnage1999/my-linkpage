@@ -15,7 +15,7 @@ describe('Accessibility (axe-core)', () => {
   it('should have no critical a11y violations', async () => {
     const { container } = render(<App />)
     // Wait for async content to load
-    await screen.findByText("Hi, I'm Wang")
+    await screen.findByRole('link', { name: /^GitHub/ })
 
     const results = await axe(container)
     expect(results).toHaveNoViolations()

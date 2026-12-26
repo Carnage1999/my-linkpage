@@ -1,9 +1,9 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { migrateSocials } from '../../scripts/generate-site-icons'
 import { canonicalSlug, iconBySlug, matchHostname, resolveIconSlug, resolveStoredIcon, allIcons } from '../icons/catalog'
 import { LINKEDIN_PATH } from '../icons/paths'
 import { safeSvgPath } from '../lib/safeUrl'
+import { siteDocument } from './fixtures/siteDocument'
 
 describe('icon host matching', () => {
   it('derives the brand from the registrable label', () => {
@@ -54,8 +54,8 @@ describe('icon host matching', () => {
     expect(() => resolveStoredIcon({ url: 'https://github.com/x', iconSlug: 'not-a-real-icon' })).toThrow(/Unknown icon/)
   })
 
-  it('keeps the seed file on the installed icon paths', () => {
-    const seed = JSON.parse(readFileSync('public/siteConfig.json', 'utf8')) as {
+  it('keeps the test fixture on the installed icon paths', () => {
+    const seed = siteDocument as {
       socials: Array<{ id: string; iconSlug: string; iconPath: string }>
     }
     expect(seed.socials.map((link) => link.id)).toEqual(['github', 'bluesky', 'x', 'line', 'telegram', 'linkedin'])

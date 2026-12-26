@@ -1,7 +1,10 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import seedFile from '../../public/siteConfig.json'
 import { EMPTY_SCRIPTS, type ScriptBundle } from '../analytics/types'
-import { DEFAULT_HOMEPAGE_I18N, type HomepageI18n } from '../i18n/homepage'
+import {
+  DEFAULT_HOMEPAGE_I18N,
+  type HomepageI18n,
+  type HomepageLanguage,
+} from '../i18n/homepage'
 import { safeAvatarUrl } from '../lib/safeAvatarUrl'
 import {
   safeLinkUrl,
@@ -9,14 +12,20 @@ import {
   safeSvgPath,
   safeToken,
 } from '../lib/safeUrl'
+import {
+  clearSiteConfigCache,
+  readSiteConfigCache,
+  writeSiteConfigCache,
+  type CachedSiteDocument,
+} from '../siteConfigCache'
 import { subscribeSiteSaved } from '../siteSync'
-import type {
-  AnalyticsConfig,
-  SiteConfig,
-  SiteMetadata,
-  SocialLinkEntry,
+import {
+  DEFAULT_PROFILE,
+  DEFAULT_SITE,
+  type SiteConfig,
+  type SiteMetadata,
+  type SocialLinkEntry,
 } from '../siteConfig'
-import { DEFAULT_PROFILE, DEFAULT_SITE } from '../siteConfig'
 
 export interface SiteConfigState {
   loading: boolean
@@ -32,35 +41,13 @@ export interface SiteConfigState {
 }
 
 const DEFAULT_OG_PATH = '/api/og'
+const FALLBACK_MS = 2000
 
 function normalizeSocials(raw: readonly SocialLinkEntry[]): SocialLinkEntry[] {
   return raw.map((entry) => {
     const iconPath = safeSvgPath(entry.iconPath)
     return { ...entry, ...(iconPath ? { iconPath } : { iconPath: undefined }) }
   })
-}
-
-function scriptFrom(
-  value: string | undefined,
-  fallback: string
-): string | null {
-  return safeScriptUrl(value && value.trim() ? value : fallback)
-}
-
-function scriptsFromAnalytics(
-  analytics: AnalyticsConfig | null | undefined
-): ScriptBundle {
-  if (analytics?.provider === 'umami' && analytics.umamiWebsiteId) {
-    const websiteId = safeToken(analytics.umamiWebsiteId)
-    const src = scriptFrom(
-      analytics.umamiHost
-        ? `${analytics.umamiHost.replace(/\/$/, '')}/script.js`
-        : undefined,
-      'https://cloud.umami.is/script.js'
-    )
-    if (websiteId && src) return { ...EMPTY_SCRIPTS, umami: { websiteId, src } }
-  }
-  return EMPTY_SCRIPTS
 }
 
 function sanitizeScripts(bundle: ScriptBundle): ScriptBundle {
@@ -79,20 +66,35 @@ function sanitizeScripts(bundle: ScriptBundle): ScriptBundle {
   }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
+function isLanguage(value: unknown): value is HomepageLanguage {
+  if (!isRecord(value)) return false
+  return (
+    typeof value.code === 'string' &&
+    value.code.length > 0 &&
+    typeof value.label === 'string' &&
+    typeof value.shortLabel === 'string'
+  )
+}
+
 function readI18n(value: unknown): HomepageI18n {
-  if (!value || typeof value !== 'object' || Array.isArray(value))
-    return structuredClone(DEFAULT_HOMEPAGE_I18N)
-  const body = value as Partial<HomepageI18n>
-  if (!Array.isArray(body.languages) || body.languages.length === 0)
-    return structuredClone(DEFAULT_HOMEPAGE_I18N)
+  if (!isRecord(value)) return structuredClone(DEFAULT_HOMEPAGE_I18N)
+  const languages = Array.isArray(value.languages)
+    ? value.languages.filter(isLanguage)
+    : []
+  const first = languages[0]
+  if (!first) return structuredClone(DEFAULT_HOMEPAGE_I18N)
+  const texts = isRecord(value.texts)
+    ? (value.texts as HomepageI18n['texts'])
+    : {}
   return {
-    languages: body.languages,
-    fallback:
-      typeof body.fallback === 'string'
-        ? body.fallback
-        : body.languages[0].code,
-    detect: body.detect !== false,
-    texts: body.texts ?? {},
+    languages,
+    fallback: typeof value.fallback === 'string' ? value.fallback : first.code,
+    detect: value.detect !== false,
+    texts,
   }
 }
 
@@ -108,7 +110,10 @@ function fromConfig(
   return {
     loading: false,
     error: null,
-    site: { ...DEFAULT_SITE, ...data.site },
+    site: {
+      ...DEFAULT_SITE,
+      ...(isRecord(data.site) ? data.site : {}),
+    },
     profile: {
       avatar: safeAvatarUrl(data.profile?.avatar || DEFAULT_PROFILE.avatar),
     },
@@ -124,35 +129,125 @@ function fromConfig(
   }
 }
 
-const seedScripts = scriptsFromAnalytics((seedFile as SiteConfig).analytics)
-let current: SiteConfigState = {
-  ...fromConfig(
-    seedFile as SiteConfig & { i18n?: HomepageI18n },
-    seedScripts,
-    null
-  ),
-  loading: true,
+const blankScripts = EMPTY_SCRIPTS
+
+function pendingState(): SiteConfigState {
+  return {
+    ...fromConfig(
+      {
+        site: DEFAULT_SITE,
+        profile: DEFAULT_PROFILE,
+        socials: [],
+        i18n: DEFAULT_HOMEPAGE_I18N,
+      },
+      blankScripts,
+      null
+    ),
+    socials: [],
+    version: 0,
+    etag: null,
+    loading: true,
+  }
 }
+
+function bootState(): { state: SiteConfigState; accepted: boolean } {
+  const cached = readSiteConfigCache()
+  if (!cached) return { state: pendingState(), accepted: false }
+  return {
+    state: fromConfig(cached.document, blankScripts, cached.etag),
+    accepted: true,
+  }
+}
+
+const booted = bootState()
+let current: SiteConfigState = booted.state
+let accepted = booted.accepted
 const listeners = new Set<() => void>()
 let refresh: (signal?: AbortSignal) => Promise<void> = async () => undefined
+let fallbackTimer: number | null = null
 
 function publish(next: SiteConfigState) {
   current = next
   for (const listener of listeners) listener()
 }
 
-/** Drop the in-memory copy so the next read starts from the repo seed. */
+function clearFallbackTimer() {
+  if (fallbackTimer === null) return
+  window.clearTimeout(fallbackTimer)
+  fallbackTimer = null
+}
+
+function accept(
+  data: CachedSiteDocument,
+  fallbackScripts: ScriptBundle,
+  etag: string | null
+) {
+  accepted = true
+  clearFallbackTimer()
+  writeSiteConfigCache(data, etag)
+  publish(fromConfig(data, fallbackScripts, etag))
+}
+
+function markUnavailable() {
+  if (accepted) return
+  clearFallbackTimer()
+  publish({
+    ...pendingState(),
+    loading: false,
+    error: 'unavailable',
+  })
+}
+
+function scheduleFallback() {
+  if (accepted || fallbackTimer !== null) return
+  fallbackTimer = window.setTimeout(() => {
+    fallbackTimer = null
+    if (!accepted && current.socials.length === 0) markUnavailable()
+  }, FALLBACK_MS)
+}
+
+function failPendingRead() {
+  if (!accepted) {
+    markUnavailable()
+    return
+  }
+  if (current.socials.length === 0)
+    publish({ ...current, loading: false, error: 'unavailable' })
+}
+
+/** Reset memory and cache so the next boot starts from a cold pending read. */
 export function invalidateSiteConfig(): void {
-  publish(fromConfig(seedFile as SiteConfig, seedScripts, null))
+  accepted = false
+  clearFallbackTimer()
+  clearSiteConfigCache()
+  publish(pendingState())
+}
+
+/** Re-read localStorage after a test writes a cached document. */
+export function restoreSiteConfig(): void {
+  accepted = false
+  clearFallbackTimer()
+  const next = bootState()
+  accepted = next.accepted
+  publish(next.state)
 }
 
 export function replaceSiteConfig(
-  data: SiteConfig & { scripts?: ScriptBundle; version?: number }
+  data: SiteConfig & {
+    scripts?: ScriptBundle
+    version?: number
+    i18n?: HomepageI18n
+  }
 ): void {
-  publish(fromConfig(data, current.scripts, current.etag))
+  const document: CachedSiteDocument = {
+    ...data,
+    scripts: data.scripts ?? current.scripts,
+  }
+  accept(document, current.scripts, current.etag)
 }
 
 async function revalidate(signal?: AbortSignal, bust = false) {
+  if (!accepted) scheduleFallback()
   try {
     const headers: Record<string, string> = { Accept: 'application/json' }
     if (!bust && current.etag) headers['If-None-Match'] = current.etag
@@ -167,31 +262,30 @@ async function revalidate(signal?: AbortSignal, bust = false) {
       cache: bust ? 'reload' : 'no-cache',
       signal,
     })
-    if (signal?.aborted || response.status === 304) return
-    if (!response.ok) {
-      // A failed refresh keeps the last good list. The inline error is only
-      // for a read that leaves the page with nothing to show.
-      if (current.socials.length === 0)
-        publish({ ...current, loading: false, error: 'unavailable' })
+    if (signal?.aborted) return
+    if (response.status === 304) {
+      accepted = true
+      clearFallbackTimer()
       return
     }
-    const data = (await response.json()) as SiteConfig & {
-      scripts?: ScriptBundle
-      version?: number
+    if (!response.ok) {
+      // A failed refresh keeps the last good list. A cold read with no
+      // cache becomes unavailable instead of a stored link list.
+      failPendingRead()
+      return
     }
+    const data = (await response.json()) as CachedSiteDocument
     const incoming = data.version ?? 0
     if (current.version > 0 && incoming < current.version) return
-    publish(fromConfig(data, seedScripts, response.headers.get('etag')))
+    accept(data, blankScripts, response.headers.get('etag'))
   } catch {
-    if (!signal?.aborted && current.socials.length === 0) {
-      publish({ ...current, loading: false, error: 'unavailable' })
-    }
+    if (!signal?.aborted) failPendingRead()
   } finally {
-    if (current.loading) publish({ ...current, loading: false })
+    if (current.loading && accepted) publish({ ...current, loading: false })
   }
 }
 
-/** Try the public config again. An empty page shows the static skeleton while it waits. */
+/** Try the public config again. An empty page shows the skeleton while it waits. */
 export function retrySiteConfig(): void {
   publish({
     ...current,

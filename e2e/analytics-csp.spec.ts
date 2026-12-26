@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
+import { siteDocument } from '../src/test/fixtures/siteDocument'
 
-const seed = JSON.parse(readFileSync('public/siteConfig.json', 'utf8')) as Record<string, unknown>
+const seed = siteDocument as Record<string, unknown>
 
 test('Umami, GoatCounter, and Cloudflare scripts are allowed by CSP', async ({ page }) => {
   const requested: string[] = []
