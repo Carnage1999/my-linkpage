@@ -40,7 +40,7 @@ describe('site config CDN cache', () => {
     const sources = vercel.headers.map((rule) => rule.source)
     expect(sources).toContain('/((?!assets/|api/).*)')
     expect(sources).not.toContain('/((?!assets/).*)')
-    expect(sources).toContain('/manage')
+    expect(sources).toContain('/manage(.*)')
   })
 
   it('sends the seed with no-store when Redis is not configured', async () => {
