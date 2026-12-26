@@ -10,12 +10,13 @@ import { bumpNamedLimit, hashClientIp, isRedisConfigured } from './_redis'
 import { commitManagedConfig, loadEffective, SettingsError } from './_settings'
 import { SiteConflictError, SiteValidationError } from './_site-schema'
 import { isStatsEnabled } from './_token'
+import { withSentry } from '../_sentry'
 
 export const config = { runtime: 'edge' }
 
 const WRITE_LIMIT = 20
 
-export default async function handler(request: Request): Promise<Response> {
+async function handler(request: Request): Promise<Response> {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204 })
   if (!isStatsEnabled()) return json({ error: 'Stats not enabled' }, 501)
   const denied = await requireStatsToken(request)
@@ -45,3 +46,5 @@ export default async function handler(request: Request): Promise<Response> {
     return json({ error: 'Internal error' }, 500)
   }
 }
+
+export default withSentry(handler)

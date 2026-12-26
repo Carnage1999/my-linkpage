@@ -17,6 +17,7 @@ import { commitManagedConfig, publicScriptsFrom, scriptsFromStored, SettingsErro
 import { normalizeConfig, SiteConflictError, SiteValidationError } from './stats/_site-schema'
 import { readManagedRaw, readPublicDocument, replaceManagedRaw, seedSiteConfig } from './stats/_site-store'
 import { isStatsEnabled, verifyToken } from './stats/_token'
+import { withSentry } from './_sentry'
 
 const NO_STORE = 'private, no-store'
 
@@ -62,7 +63,7 @@ async function canonicalGet(request: Request): Promise<'public' | 'private' | Re
   })
 }
 
-export default async function handler(request: Request): Promise<Response> {
+async function handler(request: Request): Promise<Response> {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204 })
 
   if (request.method === 'GET') {
@@ -149,3 +150,5 @@ export default async function handler(request: Request): Promise<Response> {
     return json({ error: 'Internal error' }, 500)
   }
 }
+
+export default withSentry(handler)

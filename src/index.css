@@ -127,6 +127,36 @@
     color: var(--ink-secondary);
   }
 
+  .crash-fallback {
+    display: flex;
+    min-height: 100vh;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: var(--bg-page);
+    color: var(--ink-primary);
+  }
+
+  .crash-fallback-copy {
+    max-width: 28rem;
+    text-align: center;
+  }
+
+  .crash-fallback h1 {
+    margin: 0 0 12px;
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .crash-fallback p {
+    margin: 0 0 20px;
+    color: var(--ink-secondary);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
   * {
     writing-mode: horizontal-tb;
   }

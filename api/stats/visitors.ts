@@ -9,6 +9,7 @@ import { fetchVisitorReport } from './_providers'
 import { isVisitorProvider, type VisitorQuery } from './_providers/types'
 import { resolveTimeZone } from './_settings'
 import { isStatsEnabled } from './_token'
+import { withSentry } from '../_sentry'
 
 export const config = { runtime: 'edge' }
 
@@ -18,7 +19,7 @@ export function __resetVisitorCache(): void {
   cache.clear()
 }
 
-export default async function handler(request: Request): Promise<Response> {
+async function handler(request: Request): Promise<Response> {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204 })
   if (request.method !== 'GET') return json({ error: 'Method not allowed' }, 405)
   if (!isStatsEnabled()) return json({ error: 'Stats not enabled' }, 501)
@@ -55,3 +56,5 @@ export default async function handler(request: Request): Promise<Response> {
     return json({ provider, configured: true, unavailable: true, totals: null, previous: null, timeseries: [], referrers: [], countries: [], devices: [], browsers: [], os: [], linkClicks: null }, 200, 'private, max-age=5')
   }
 }
+
+export default withSentry(handler)

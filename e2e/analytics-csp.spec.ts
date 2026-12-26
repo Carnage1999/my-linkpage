@@ -31,6 +31,8 @@ test('Umami, GoatCounter, and Cloudflare scripts are allowed by CSP', async ({ p
   expect(response?.headers()['content-security-policy']).toContain('https://cloud.umami.is')
   expect(response?.headers()['content-security-policy']).toContain('https://gc.zgo.at')
   expect(response?.headers()['content-security-policy']).toContain('https://static.cloudflareinsights.com')
+  expect(response?.headers()['content-security-policy']).toContain('https://*.ingest.us.sentry.io')
+  expect(response?.headers()['content-security-policy']).toContain("script-src 'self' https://cloud.umami.is")
   expect(response?.headers()['content-security-policy']).toContain("frame-ancestors 'none'")
   await expect(page.locator('script[src="https://cloud.umami.is/script.js"]')).toHaveCount(1)
   await expect(page.locator('script[src="https://gc.zgo.at/count.js"]')).toHaveCount(1)

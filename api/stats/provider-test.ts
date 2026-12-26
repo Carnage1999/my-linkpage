@@ -9,10 +9,11 @@ import { isVisitorProvider } from './_providers/types'
 import { bumpNamedLimit, hashClientIp } from './_redis'
 import { previewDraft, SettingsError } from './_settings'
 import { isStatsEnabled } from './_token'
+import { withSentry } from '../_sentry'
 
 export const config = { runtime: 'edge' }
 
-export default async function handler(request: Request): Promise<Response> {
+async function handler(request: Request): Promise<Response> {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204 })
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
   if (!isStatsEnabled()) return json({ error: 'Stats not enabled' }, 501)
@@ -33,3 +34,5 @@ export default async function handler(request: Request): Promise<Response> {
     return json({ ok: false, error: 'Connection failed' })
   }
 }
+
+export default withSentry(handler)

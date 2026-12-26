@@ -76,7 +76,8 @@
 .lang-button,
 .theme-button,
 .copy-button,
-.reload-button {
+.reload-button,
+.crash-fallback .reload-button {
   font: inherit;
   font-size: 12.8px;
   font-weight: 500;

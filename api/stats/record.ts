@@ -4,6 +4,7 @@
  */
 
 import { handleRecord } from './_handlers'
+import { withSentry } from '../_sentry'
 
 export const config = { runtime: 'edge' }
-export default handleRecord
+export default withSentry(handleRecord)

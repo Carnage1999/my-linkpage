@@ -19,6 +19,7 @@ A multilingual link-in-bio page built with React, Vite, TypeScript, and Tailwind
 - **SEO** — dynamic meta/OG/Twitter tags, JSON-LD Person schema, hreflang, canonical link
 - **Accessibility** — skip link, semantic HTML, ARIA labels, `aria-live` feedback, WCAG contrast; dedicated axe-core audit in E2E
 - **Error boundary** — top-level crash fallback with reload button
+- **Sentry** — optional error monitoring with scrubbed payloads; disabled when the DSN is unset
 - **Clipboard fallback** — `navigator.clipboard` with `execCommand` fallback
 - **Performance** — Vite manual chunk splitting. Motion stays on the dashboard chart only
 - **Testing** — Vitest + Testing Library unit tests; Playwright E2E (Chromium, Firefox, WebKit) + axe-core accessibility audit
@@ -203,6 +204,10 @@ The dashboard lives at `/manage` and is not linked from the public page. It send
 | `CLOUDFLARE_ACCOUNT_ID` | Account id for the Analytics GraphQL API. |
 | `CLOUDFLARE_API_TOKEN` | Token with Account Analytics Read. |
 | `CLOUDFLARE_WA_SITE_TAG` | Public beacon token for the site. |
+| `VITE_SENTRY_DSN` | Browser Sentry DSN. Empty disables frontend capture. |
+| `SENTRY_DSN` | Server Sentry DSN for `/api/*`. Empty disables API capture. |
+| `SENTRY_ORG` / `SENTRY_PROJECT` / `SENTRY_AUTH_TOKEN` | Required together to upload hidden source maps. |
+| `SENTRY_ENVIRONMENT` / `SENTRY_RELEASE` | Optional. Defaults use `VERCEL_ENV` and `VERCEL_GIT_COMMIT_SHA`. |
 
 `STATS_PASSWORD` plus both Upstash variables turn on click recording and the DIY pageview counter. The homepage sends one `POST /api/stats/record` per click and one `POST /api/stats/pageview` per load, with `navigator.sendBeacon` (or `fetch` keepalive). Pageviews store counts only: referrer host, country, and a parsed browser, OS, and device. The raw User-Agent and IP are not stored.
 
